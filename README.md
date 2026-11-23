@@ -7,6 +7,12 @@
 
 
 
+### To start backend
+cd backend
+.\.venv\Scripts\activate
+uvicorn app.main:app --reload
+
+
 ### To start frontend
   cd frontend
   npm run dev

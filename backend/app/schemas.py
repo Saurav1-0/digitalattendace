@@ -1,0 +1,188 @@
+from typing import List, Optional
+from datetime import datetime, date
+from pydantic import BaseModel, Field
+
+# ----------------- College & Dept -----------------
+class CollegeBase(BaseModel):
+    code: str
+    name: str
+
+class CollegeCreate(CollegeBase):
+    pass
+
+class CollegeResponse(CollegeBase):
+    id: str
+    is_active: bool
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class DepartmentBase(BaseModel):
+    code: str
+    name: str
+
+class DepartmentCreate(DepartmentBase):
+    college_id: str
+
+class DepartmentResponse(DepartmentBase):
+    id: int
+    college_id: str
+    class Config:
+        from_attributes = True
+
+# ----------------- Class Section -----------------
+class ClassSectionCreate(BaseModel):
+    college_id: str
+    department_id: int
+    semester: int = Field(..., ge=1, le=8)
+    section_name: str = "A"
+    academic_year: str = "2026-2027"
+
+class ClassSectionResponse(BaseModel):
+    id: str
+    college_id: str
+    department_id: int
+    semester: int
+    section_name: str
+    academic_year: str
+    is_active: bool
+    class Config:
+        from_attributes = True
+
+# ----------------- Student & Enrollment -----------------
+class StudentCreate(BaseModel):
+    college_id: str
+    roll_number: str
+    registration_number: str
+    full_name: str
+    class_section_id: Optional[str] = None
+
+class StudentResponse(BaseModel):
+    id: str
+    college_id: str
+    roll_number: str
+    registration_number: str
+    full_name: str
+    is_active: bool
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+# ----------------- Subject & Allocation -----------------
+class SubjectCreate(BaseModel):
+    college_id: str
+    department_id: int
+    code: str
+    name: str
+    scheme_version: str = "2026_NEP"
+    credits: int = 3
+
+class SubjectResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+    scheme_version: str
+    credits: int
+    class Config:
+        from_attributes = True
+
+class FacultyAllocationCreate(BaseModel):
+    faculty_id: str
+    subject_id: int
+    class_section_id: str
+
+class FacultyCreate(BaseModel):
+    college_id: str = "CUR"
+    email: str
+    full_name: str
+    role: str = "FACULTY"
+
+class FacultyAllocationResponse(BaseModel):
+    id: str
+    faculty_id: str
+    subject_id: int
+    class_section_id: str
+    is_active: bool
+    class Config:
+        from_attributes = True
+
+# ----------------- Attendance Session & Warnings -----------------
+class SessionCheckRequest(BaseModel):
+    allocation_id: str
+    session_date: Optional[date] = None
+
+class SessionCheckResponse(BaseModel):
+    already_taken_today: bool
+    count_today: int
+    next_session_number: int
+    warning_message: Optional[str] = None
+
+class SessionCreate(BaseModel):
+    allocation_id: str
+    attendance_weight: int = 1
+    session_number_of_day: int = 1
+
+class AttendanceRecordOut(BaseModel):
+    id: str
+    student_id: str
+    student_roll: str
+    student_name: str
+    status: str
+    evidence_count: int
+    max_confidence: Optional[float] = None
+    is_manually_edited: bool
+    class Config:
+        from_attributes = True
+
+class SessionSummaryResponse(BaseModel):
+    session_id: str
+    session_date: date
+    attendance_weight: int
+    session_number_of_day: int
+    status: str
+    total_enrolled: int
+    present_count: int
+    review_count: int
+    absent_count: int
+    photos_count: int
+    records: List[AttendanceRecordOut]
+
+class ManualRecordUpdate(BaseModel):
+    student_id: str
+    status: str = Field(..., pattern="^(PRESENT|ABSENT)$")
+
+class SessionConfirmRequest(BaseModel):
+    faculty_id: str
+    records: List[ManualRecordUpdate]
+
+# ----------------- Statistics & Reports -----------------
+class StudentAttendanceStat(BaseModel):
+    student_id: str
+    roll_number: str
+    registration_number: str
+    full_name: str
+    classes_attended: int
+    total_classes_conducted: int
+    attendance_percentage: float
+
+class ClassSubjectReportResponse(BaseModel):
+    class_section_id: str
+    subject_code: str
+    subject_name: str
+    total_sessions: int
+    students: List[StudentAttendanceStat]
+
+class StudentSubjectSummary(BaseModel):
+    subject_code: str
+    subject_name: str
+    classes_attended: int
+    total_classes_conducted: int
+    attendance_percentage: float
+
+class StudentReportResponse(BaseModel):
+    student_id: str
+    roll_number: str
+    registration_number: str
+    full_name: str
+    subjects: List[StudentSubjectSummary]
+    overall_percentage: float

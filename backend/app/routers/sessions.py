@@ -1,0 +1,237 @@
+from typing import List
+from datetime import date, datetime
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from sqlalchemy.orm import Session
+from ..database import get_db
+from .. import models, schemas
+from ..services.storage import storage_service
+from ..services.vision import vision_service
+
+router = APIRouter(prefix="/sessions", tags=["Attendance Sessions"])
+
+@router.post("/check", response_model=schemas.SessionCheckResponse)
+def check_session_duplicate(
+    req: schemas.SessionCheckRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Checks if a faculty member has already taken attendance for this class today.
+    Returns a warning message if taking class twice, allowing the frontend to show a confirmation dialog.
+    """
+    target_date = req.session_date or date.today()
+
+    existing_sessions = (
+        db.query(models.AttendanceSession)
+        .filter(
+            models.AttendanceSession.allocation_id == req.allocation_id,
+            models.AttendanceSession.session_date == target_date
+        )
+        .all()
+    )
+
+    count = len(existing_sessions)
+    if count > 0:
+        return schemas.SessionCheckResponse(
+            already_taken_today=True,
+            count_today=count,
+            next_session_number=count + 1,
+            warning_message=(
+                f"Notice: You have already marked attendance for this class {count} time(s) today. "
+                f"Proceeding will register this as Session #{count + 1}."
+            )
+        )
+
+    return schemas.SessionCheckResponse(
+        already_taken_today=False,
+        count_today=0,
+        next_session_number=1,
+        warning_message=None
+    )
+
+
+@router.post("/process", response_model=schemas.SessionSummaryResponse)
+def create_and_process_session(
+    allocation_id: str = Form(...),
+    attendance_weight: int = Form(1),
+    session_number_of_day: int = Form(1),
+    files: List[UploadFile] = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Creates an attendance session, processes classroom photos with YuNet + SFace,
+    restricts matching ONLY to students enrolled in this section, and generates a
+    PROVISIONAL roster for faculty review.
+    """
+    if not files:
+        raise HTTPException(status_code=400, detail="At least one classroom photo must be uploaded.")
+
+    # 1. Fetch allocation and class section
+    allocation = db.query(models.FacultyAllocation).filter(
+        models.FacultyAllocation.id == allocation_id
+    ).first()
+    if not allocation:
+        raise HTTPException(status_code=404, detail="Faculty allocation not found.")
+
+    class_section_id = allocation.class_section_id
+
+    # 2. Fetch all enrolled students for this class section
+    enrollments = (
+        db.query(models.SectionEnrollment)
+        .filter(models.SectionEnrollment.class_section_id == class_section_id)
+        .all()
+    )
+    if not enrollments:
+        raise HTTPException(status_code=400, detail="No students are enrolled in this class section.")
+
+    # 3. Load embeddings ONLY for students in this class section
+    # { student_id: [ [128 floats], [128 floats] ] }
+    section_candidates = {}
+    student_map = {}
+
+    for enr in enrollments:
+        student = enr.student
+        student_map[student.id] = student
+        embeddings = [emb.embedding for emb in student.embeddings if emb.embedding]
+        if embeddings:
+            section_candidates[student.id] = embeddings
+
+    # 4. Create the AttendanceSession record
+    session = models.AttendanceSession(
+        allocation_id=allocation_id,
+        session_date=date.today(),
+        marked_at=datetime.utcnow(),
+        attendance_weight=attendance_weight,
+        session_number_of_day=session_number_of_day,
+        status="PROVISIONAL"
+    )
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+
+    # 5. Save uploaded raw photos to storage (local cache + Firebase upload)
+    photo_items = []
+    for file in files:
+        dest_path, stored_ref = storage_service.save_session_photo(session.id, file)
+        photo_items.append((dest_path, stored_ref))
+
+    # 6. Run AI Face Detection & Recognition restricted to this section
+    ai_results = vision_service.process_session_photos(
+        session_id=session.id,
+        photo_items=photo_items,
+        section_candidates=section_candidates
+    )
+
+    # 7. Record each photo in DB
+    for order, p_res in enumerate(ai_results["photo_results"], start=1):
+        db_photo = models.SessionPhoto(
+            session_id=session.id,
+            photo_order=order,
+            raw_image_path=p_res["raw_path"],
+            annotated_image_path=p_res["annotated_path"],
+            faces_detected=p_res["faces_detected"]
+        )
+        db.add(db_photo)
+
+    # 8. Create attendance records for all enrolled students
+    evidence = ai_results["student_evidence"]
+    max_conf = ai_results["student_max_confidence"]
+    review_set = set(ai_results["review_students"])
+
+    record_outputs = []
+    present_count = 0
+    review_count = 0
+    absent_count = 0
+
+    for student_id, student in student_map.items():
+        ev_count = evidence.get(student_id, 0)
+        confidence = max_conf.get(student_id)
+
+        if ev_count > 0:
+            rec_status = "PRESENT"
+            present_count += 1
+        elif student_id in review_set:
+            rec_status = "REVIEW"
+            review_count += 1
+        else:
+            rec_status = "ABSENT"
+            absent_count += 1
+
+        db_rec = models.AttendanceRecord(
+            session_id=session.id,
+            student_id=student_id,
+            status=rec_status,
+            evidence_count=ev_count,
+            max_confidence=confidence,
+            is_manually_edited=False
+        )
+        db.add(db_rec)
+        db.flush()
+
+        record_outputs.append(schemas.AttendanceRecordOut(
+            id=db_rec.id,
+            student_id=student.id,
+            student_roll=student.roll_number,
+            student_name=student.full_name,
+            status=rec_status,
+            evidence_count=ev_count,
+            max_confidence=confidence,
+            is_manually_edited=False
+        ))
+
+    db.commit()
+
+    return schemas.SessionSummaryResponse(
+        session_id=session.id,
+        session_date=session.session_date,
+        attendance_weight=session.attendance_weight,
+        session_number_of_day=session.session_number_of_day,
+        status=session.status,
+        total_enrolled=len(student_map),
+        present_count=present_count,
+        review_count=review_count,
+        absent_count=absent_count,
+        photos_count=len(files),
+        records=record_outputs
+    )
+
+
+@router.post("/{session_id}/confirm")
+def confirm_session_attendance(
+    session_id: str,
+    req: schemas.SessionConfirmRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Called after faculty reviews the AI results and manually changes any discrepancies.
+    Marks the session CONFIRMED.
+    """
+    session = db.query(models.AttendanceSession).filter(
+        models.AttendanceSession.id == session_id
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    # Update individual student records based on faculty manual verification
+    for update in req.records:
+        rec = db.query(models.AttendanceRecord).filter(
+            models.AttendanceRecord.session_id == session_id,
+            models.AttendanceRecord.student_id == update.student_id
+        ).first()
+
+        if rec:
+            if rec.status != update.status:
+                rec.is_manually_edited = True
+            rec.status = update.status
+
+    session.status = "CONFIRMED"
+    session.verified_by = req.faculty_id
+    session.verified_at = datetime.utcnow()
+
+    db.commit()
+
+    return {
+        "message": "Attendance successfully confirmed and finalized.",
+        "session_id": session_id,
+        "status": session.status,
+        "verified_at": session.verified_at
+    }

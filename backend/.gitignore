@@ -5,11 +5,19 @@ __pycache__/
 venv/
 .env
 
+# Database & Storage
+*.db
+storage/
+attendance.db
+
+# Cloud Credentials
+*firebase*.json
+serviceAccountKey.json
+
 # IDE
 .vscode/
 
 # Generated data
-data
 student_gallery.npz
 data/classroom_images/results/
 

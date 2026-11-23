@@ -1,2 +1,11 @@
 opencv-contrib-python
 numpy
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+psycopg2-binary
+firebase-admin
