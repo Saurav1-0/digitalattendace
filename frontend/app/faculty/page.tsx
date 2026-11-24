@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import FacultyView from "../../components/FacultyView";
 
 export const metadata = {
@@ -7,5 +7,9 @@ export const metadata = {
 };
 
 export default function FacultyPage() {
-  return <FacultyView />;
+  return (
+    <Suspense fallback={<div className="p-12 text-center text-xs text-zinc-500">Loading Faculty Portal...</div>}>
+      <FacultyView />
+    </Suspense>
+  );
 }

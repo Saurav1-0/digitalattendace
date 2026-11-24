@@ -193,6 +193,31 @@ class ManualRecordUpdate(BaseModel):
     student_id: str
     status: str = Field(..., pattern="^(PRESENT|ABSENT)$")
 
+class SessionRecordDetail(BaseModel):
+    id: str
+    student_id: str
+    student_name: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
+    status: str
+    evidence_count: int
+    max_confidence: Optional[float] = None
+    is_manually_edited: bool
+    class Config:
+        from_attributes = True
+
+class SessionHistoryItem(BaseModel):
+    session_id: str
+    session_date: date
+    attendance_weight: int
+    session_number_of_day: int
+    status: str
+    verified_at: Optional[datetime] = None
+    present_count: int
+    absent_count: int
+    total_enrolled: int
+    records: List[SessionRecordDetail]
+
 class SessionConfirmRequest(BaseModel):
     faculty_id: str
     records: List[ManualRecordUpdate]

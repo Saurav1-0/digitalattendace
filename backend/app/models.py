@@ -112,6 +112,7 @@ class Student(Base):
 
     __table_args__ = (
         UniqueConstraint("college_id", "registration_number", name="uq_student_college_reg"),
+        UniqueConstraint("college_id", "roll_number", name="uq_student_college_roll"),
     )
 
 

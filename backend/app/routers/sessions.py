@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from datetime import date, datetime
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
@@ -235,3 +235,79 @@ def confirm_session_attendance(
         "status": session.status,
         "verified_at": session.verified_at
     }
+
+
+@router.get("/dates", response_model=List[str])
+def get_session_dates_for_allocation(
+    allocation_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Returns a distinct list of dates (YYYY-MM-DD) on which attendance was taken for this allocation.
+    """
+    rows = (
+        db.query(models.AttendanceSession.session_date)
+        .filter(models.AttendanceSession.allocation_id == allocation_id)
+        .distinct()
+        .order_by(models.AttendanceSession.session_date.desc())
+        .all()
+    )
+    return [r[0].strftime("%Y-%m-%d") for r in rows if r[0]]
+
+
+@router.get("/history", response_model=List[schemas.SessionHistoryItem])
+def get_session_history(
+    allocation_id: str,
+    session_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Returns past attendance sessions and their student attendance records
+    for a given faculty allocation, optionally filtered by session_date.
+    """
+    query = db.query(models.AttendanceSession).filter(
+        models.AttendanceSession.allocation_id == allocation_id
+    )
+    if session_date:
+        query = query.filter(models.AttendanceSession.session_date == session_date)
+
+    sessions = query.order_by(
+        models.AttendanceSession.session_date.desc(),
+        models.AttendanceSession.session_number_of_day.asc()
+    ).all()
+
+    results = []
+    for s in sessions:
+        records = []
+        present_c = 0
+        absent_c = 0
+        for rec in s.records:
+            st = rec.student
+            if rec.status == "PRESENT":
+                present_c += 1
+            else:
+                absent_c += 1
+            records.append(schemas.SessionRecordDetail(
+                id=rec.id,
+                student_id=st.id if st else rec.student_id,
+                student_name=st.full_name if st else "Student",
+                roll_number=st.roll_number if st else None,
+                registration_number=st.registration_number if st else None,
+                status=rec.status,
+                evidence_count=rec.evidence_count,
+                max_confidence=rec.max_confidence,
+                is_manually_edited=rec.is_manually_edited
+            ))
+        results.append(schemas.SessionHistoryItem(
+            session_id=s.id,
+            session_date=s.session_date,
+            attendance_weight=s.attendance_weight,
+            session_number_of_day=s.session_number_of_day,
+            status=s.status,
+            verified_at=s.verified_at,
+            present_count=present_c,
+            absent_count=absent_c,
+            total_enrolled=len(records),
+            records=records
+        ))
+    return results

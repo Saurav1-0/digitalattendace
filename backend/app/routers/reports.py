@@ -7,6 +7,14 @@ from .. import models, schemas
 
 router = APIRouter(prefix="/reports", tags=["Reports & Analytics"])
 
+def resolve_college_id(db: Session, identifier: str) -> str:
+    if not identifier:
+        return identifier
+    col = db.query(models.College).filter(
+        (models.College.id == identifier) | (models.College.code == identifier)
+    ).first()
+    return col.id if col else identifier
+
 @router.get("/class-section/{class_section_id}/subject/{subject_id}", response_model=schemas.ClassSubjectReportResponse)
 def get_class_subject_attendance(
     class_section_id: str,
@@ -89,19 +97,25 @@ def get_class_subject_attendance(
 
 
 @router.get("/student/registration/{reg_number}", response_model=schemas.StudentReportResponse)
-def get_student_attendance_summary(reg_number: str, db: Session = Depends(get_db)):
+def get_student_attendance_summary(
+    reg_number: str,
+    college_id: str = "CUR",
+    db: Session = Depends(get_db)
+):
     """
-    Search student by registration number OR roll number and return their full attendance ledger
-    across all subjects and past semesters.
+    Search student by registration number OR roll number within their college
+    and return their full attendance ledger across all subjects and past semesters.
     """
     clean_identifier = reg_number.strip()
+    resolved_cid = resolve_college_id(db, college_id)
     student = db.query(models.Student).filter(
+        models.Student.college_id == resolved_cid,
         (models.Student.registration_number == clean_identifier) |
         (models.Student.roll_number == clean_identifier)
     ).first()
 
     if not student:
-        raise HTTPException(status_code=404, detail=f"Student with identifier '{clean_identifier}' not found.")
+        raise HTTPException(status_code=404, detail=f"Student with identifier '{clean_identifier}' not found in this college.")
 
     # Fetch all confirmed attendance records for this student
     records = (

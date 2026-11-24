@@ -65,8 +65,26 @@ type EditModalState =
   | { type: null; data: null };
 
 export default function HodView() {
-  const [activeTab, setActiveTab] = useState<HodTab>("departments");
+  const [activeTab, setActiveTab] = useState<HodTab>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get("tab") as HodTab | null;
+      if (urlTab && ["departments", "classes", "subjects", "faculty", "students"].includes(urlTab)) {
+        return urlTab;
+      }
+    }
+    return "departments";
+  });
   const collegeId = "CUR";
+
+  const handleTabChange = (tab: HodTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tab);
+      window.history.replaceState(null, "", url.toString());
+    }
+  };
 
   // Global Data States
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -682,7 +700,7 @@ export default function HodView() {
       {/* Tabs Navigation */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-zinc-800 text-xs sm:text-sm">
         <button
-          onClick={() => setActiveTab("departments")}
+          onClick={() => handleTabChange("departments")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "departments"
               ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
@@ -694,7 +712,7 @@ export default function HodView() {
         </button>
 
         <button
-          onClick={() => setActiveTab("classes")}
+          onClick={() => handleTabChange("classes")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "classes"
               ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
@@ -706,7 +724,7 @@ export default function HodView() {
         </button>
 
         <button
-          onClick={() => setActiveTab("subjects")}
+          onClick={() => handleTabChange("subjects")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "subjects"
               ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
@@ -718,7 +736,7 @@ export default function HodView() {
         </button>
 
         <button
-          onClick={() => setActiveTab("faculty")}
+          onClick={() => handleTabChange("faculty")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "faculty"
               ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
@@ -730,7 +748,7 @@ export default function HodView() {
         </button>
 
         <button
-          onClick={() => setActiveTab("students")}
+          onClick={() => handleTabChange("students")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "students"
               ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"

@@ -102,6 +102,31 @@ export interface SessionSummaryResponse {
   records: AttendanceRecordOut[];
 }
 
+export interface SessionRecordDetail {
+  id: string;
+  student_id: string;
+  student_name: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
+  status: "PRESENT" | "ABSENT";
+  evidence_count: number;
+  max_confidence?: number | null;
+  is_manually_edited: boolean;
+}
+
+export interface SessionHistoryItem {
+  session_id: string;
+  session_date: string;
+  attendance_weight: number;
+  session_number_of_day: number;
+  status: string;
+  verified_at?: string | null;
+  present_count: number;
+  absent_count: number;
+  total_enrolled: number;
+  records: SessionRecordDetail[];
+}
+
 export interface StudentAttendanceStat {
   student_id: string;
   roll_number?: string | null;
@@ -199,6 +224,24 @@ export async function confirmAttendanceSession(
     }),
   });
   if (!res.ok) throw new Error("Failed to confirm attendance session");
+  return res.json();
+}
+
+export async function fetchSessionDates(allocationId: string): Promise<string[]> {
+  const res = await fetch(`${API_BASE}/sessions/dates?allocation_id=${allocationId}`);
+  if (!res.ok) throw new Error("Failed to fetch session dates");
+  return res.json();
+}
+
+export async function fetchSessionHistory(
+  allocationId: string,
+  sessionDate?: string
+): Promise<SessionHistoryItem[]> {
+  const url = sessionDate
+    ? `${API_BASE}/sessions/history?allocation_id=${allocationId}&session_date=${sessionDate}`
+    : `${API_BASE}/sessions/history?allocation_id=${allocationId}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to fetch session history");
   return res.json();
 }
 

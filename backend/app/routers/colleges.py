@@ -288,13 +288,17 @@ def allocate_faculty(alloc: schemas.FacultyAllocationCreate, db: Session = Depen
     return db_alloc
 
 @router.get("/allocations")
-def list_all_allocations(db: Session = Depends(get_db)):
+def list_all_allocations(college_id: str = "CUR", db: Session = Depends(get_db)):
+    resolved_cid = resolve_college_id(db, college_id)
     allocations = (
         db.query(models.FacultyAllocation)
         .join(models.ClassSection)
         .join(models.Subject)
         .join(models.User)
-        .filter(models.FacultyAllocation.is_active == True)
+        .filter(
+            models.FacultyAllocation.is_active == True,
+            models.ClassSection.college_id == resolved_cid
+        )
         .all()
     )
     return [
@@ -323,15 +327,17 @@ def delete_allocation(allocation_id: str, db: Session = Depends(get_db)):
     return {"message": "Allocation removed successfully."}
 
 @router.get("/allocations/faculty/{faculty_id}")
-def get_faculty_active_classes(faculty_id: str, db: Session = Depends(get_db)):
+def get_faculty_active_classes(faculty_id: str, college_id: str = "CUR", db: Session = Depends(get_db)):
     """Used by Faculty UI to display active assigned classes."""
+    resolved_cid = resolve_college_id(db, college_id)
     query = (
         db.query(models.FacultyAllocation)
         .join(models.ClassSection)
         .join(models.Subject)
         .filter(
             models.FacultyAllocation.is_active == True,
-            models.ClassSection.is_active == True
+            models.ClassSection.is_active == True,
+            models.ClassSection.college_id == resolved_cid
         )
     )
 

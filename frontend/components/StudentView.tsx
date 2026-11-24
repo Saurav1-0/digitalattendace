@@ -1,13 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, AlertTriangle, CheckCircle, BookOpen, User, Loader2 } from "lucide-react";
 import { fetchStudentReport, StudentReport } from "../lib/api";
 
 export default function StudentView() {
-  const [regNumber, setRegNumber] = useState<string>("23105129044");
+  const [regNumber, setRegNumber] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("q") || params.get("reg") || "23105129044";
+    }
+    return "23105129044";
+  });
   const [report, setReport] = useState<StudentReport | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      return Boolean(params.get("q") || params.get("reg"));
+    }
+    return false;
+  });
   const [error, setError] = useState<string | null>(null);
 
   const sampleStudents = [
@@ -22,18 +34,40 @@ export default function StudentView() {
     const target = regToSearch || regNumber.trim();
     if (!target) return;
 
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("q", target);
+      window.history.replaceState(null, "", url.toString());
+    }
+
     setLoading(true);
     setError(null);
     try {
       const data = await fetchStudentReport(target);
       setReport(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Student record not found.");
+      setError(err instanceof Error ? err.message : "Student record not found in this college.");
       setReport(null);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlQ = params.get("q") || params.get("reg");
+      if (urlQ) {
+        fetchStudentReport(urlQ)
+          .then((data) => setReport(data))
+          .catch((err) => {
+            setError(err instanceof Error ? err.message : "Student record not found in this college.");
+            setReport(null);
+          })
+          .finally(() => setLoading(false));
+      }
+    }
+  }, []);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
