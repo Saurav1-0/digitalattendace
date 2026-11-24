@@ -130,7 +130,7 @@ export default function FacultyView() {
 
     setIsProcessing(true);
     setError(null);
-    setProcessingStatus("Uploading photos to Firebase Cloud Storage & initializing YuNet detector...");
+    setProcessingStatus("Uploading classroom photos and analyzing angles...");
 
     try {
       const formData = new FormData();
@@ -142,7 +142,7 @@ export default function FacultyView() {
         formData.append("files", file);
       });
 
-      setProcessingStatus("Detecting faces and comparing against section gallery via SFace (128D)...");
+      setProcessingStatus("Matching student faces against enrolled section roster...");
       const summary = await processAttendanceSession(formData);
 
       setIsProcessing(false);
@@ -165,7 +165,7 @@ export default function FacultyView() {
       setSelectedClass(null);
       setSelectedFiles([]);
       setSuccessMessage(
-        "Attendance confirmed successfully! Session ledger saved in Neon PostgreSQL and classroom evidence archived in Firebase Storage."
+        "Attendance confirmed successfully! Session record and verified classroom evidence archived."
       );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to confirm session attendance.");
@@ -190,7 +190,7 @@ export default function FacultyView() {
               </span>
             </div>
             <p className="text-xs text-zinc-400">
-              Take attendance, review YuNet face detections, and verify classroom sessions for your assigned curriculum.
+              Take attendance, review facial detections, and verify classroom sessions for your assigned curriculum.
             </p>
           </div>
         </div>
@@ -410,7 +410,7 @@ export default function FacultyView() {
                   Click to select photos or drag and drop
                 </div>
                 <p className="text-[11px] text-zinc-500">
-                  Wide angle left, front, right coverage supported. Uploaded directly to Firebase Storage.
+                  Wide angle left, front, right coverage supported for accurate classroom verification.
                 </p>
               </label>
             </div>

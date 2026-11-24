@@ -9,16 +9,80 @@ from ..config import settings
 
 router = APIRouter(prefix="/students", tags=["Students & Enrollment"])
 
+def resolve_college_id(db: Session, identifier: str) -> str:
+    if not identifier:
+        return identifier
+    col = db.query(models.College).filter(
+        (models.College.id == identifier) | (models.College.code == identifier)
+    ).first()
+    return col.id if col else identifier
+
+@router.get("")
+def list_students(
+    college_id: str = "CUR",
+    class_section_id: str = None,
+    q: str = None,
+    db: Session = Depends(get_db)
+):
+    resolved_cid = resolve_college_id(db, college_id)
+    query = db.query(models.Student).filter(models.Student.college_id == resolved_cid)
+    if class_section_id:
+        query = query.join(models.SectionEnrollment).filter(models.SectionEnrollment.class_section_id == class_section_id)
+    if q:
+        query = query.filter(
+            (models.Student.full_name.ilike(f"%{q}%")) |
+            (models.Student.roll_number.ilike(f"%{q}%")) |
+            (models.Student.registration_number.ilike(f"%{q}%"))
+        )
+    students = query.order_by(models.Student.roll_number).all()
+    results = []
+    for s in students:
+        enr = s.enrollments[0] if s.enrollments else None
+        results.append({
+            "student_id": s.id,
+            "roll_number": s.roll_number,
+            "registration_number": s.registration_number,
+            "full_name": s.full_name,
+            "is_active": s.is_active,
+            "class_section_id": enr.class_section_id if enr else None,
+            "section_name": f"Sem {enr.class_section.semester} - {enr.class_section.section_name}" if enr and enr.class_section else "Unassigned",
+            "face_count": len(s.embeddings),
+            "has_registered_faces": len(s.embeddings) > 0,
+        })
+    return results
+
+@router.get("/{student_id}")
+def get_student_details(student_id: str, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found.")
+    enr = student.enrollments[0] if student.enrollments else None
+    return {
+        "student_id": student.id,
+        "roll_number": student.roll_number,
+        "registration_number": student.registration_number,
+        "full_name": student.full_name,
+        "is_active": student.is_active,
+        "class_section_id": enr.class_section_id if enr else None,
+        "face_count": len(student.embeddings),
+        "faces": [
+            {"id": e.id, "photo_path": e.photo_path, "created_at": e.created_at}
+            for e in student.embeddings
+        ]
+    }
+
 @router.post("", response_model=schemas.StudentResponse)
 def register_student(student: schemas.StudentCreate, db: Session = Depends(get_db)):
+    resolved_cid = resolve_college_id(db, student.college_id)
     existing = db.query(models.Student).filter(
-        models.Student.college_id == student.college_id,
+        models.Student.college_id == resolved_cid,
         models.Student.registration_number == student.registration_number
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="Student with this registration number already exists.")
 
     student_data = student.model_dump()
+    student_data["college_id"] = resolved_cid
     class_section_id = student_data.pop("class_section_id", None)
 
     db_student = models.Student(**student_data)
@@ -36,6 +100,48 @@ def register_student(student: schemas.StudentCreate, db: Session = Depends(get_d
         db.commit()
 
     return db_student
+
+@router.put("/{student_id}")
+def update_student(student_id: str, data: schemas.StudentUpdate, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found.")
+    if data.roll_number is not None:
+        student.roll_number = data.roll_number
+    if data.registration_number is not None:
+        student.registration_number = data.registration_number
+    if data.full_name is not None:
+        student.full_name = data.full_name
+    if data.is_active is not None:
+        student.is_active = data.is_active
+
+    if data.class_section_id is not None:
+        enr = db.query(models.SectionEnrollment).filter(models.SectionEnrollment.student_id == student_id).first()
+        if enr:
+            enr.class_section_id = data.class_section_id
+        else:
+            new_enr = models.SectionEnrollment(class_section_id=data.class_section_id, student_id=student_id)
+            db.add(new_enr)
+
+    db.commit()
+    db.refresh(student)
+    return {
+        "message": "Student updated successfully.",
+        "student_id": student.id,
+        "roll_number": student.roll_number,
+        "registration_number": student.registration_number,
+        "full_name": student.full_name,
+        "is_active": student.is_active,
+    }
+
+@router.delete("/{student_id}")
+def delete_student(student_id: str, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found.")
+    db.delete(student)
+    db.commit()
+    return {"message": "Student deleted successfully."}
 
 @router.post("/{student_id}/enroll-section")
 def enroll_student_in_section(student_id: str, class_section_id: str, db: Session = Depends(get_db)):
@@ -100,8 +206,29 @@ def add_student_face_portrait(
         "message": "Face registered successfully.",
         "embedding_id": db_emb.id,
         "total_registered_faces": total_faces,
-        "photo_path": rel_path
+        "photo_path": stored_ref
     }
+
+@router.get("/{student_id}/faces")
+def get_student_faces(student_id: str, db: Session = Depends(get_db)):
+    faces = db.query(models.StudentFaceEmbedding).filter(models.StudentFaceEmbedding.student_id == student_id).all()
+    return [
+        {
+            "id": f.id,
+            "photo_path": f.photo_path,
+            "created_at": f.created_at
+        }
+        for f in faces
+    ]
+
+@router.delete("/faces/{embedding_id}")
+def delete_student_face(embedding_id: str, db: Session = Depends(get_db)):
+    emb = db.query(models.StudentFaceEmbedding).filter(models.StudentFaceEmbedding.id == embedding_id).first()
+    if not emb:
+        raise HTTPException(status_code=404, detail="Face template not found.")
+    db.delete(emb)
+    db.commit()
+    return {"message": "Face portrait template deleted successfully."}
 
 @router.get("/section/{class_section_id}")
 def get_students_by_section(class_section_id: str, db: Session = Depends(get_db)):

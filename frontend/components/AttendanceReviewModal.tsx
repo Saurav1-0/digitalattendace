@@ -170,7 +170,7 @@ export default function AttendanceReviewModal({
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Finalizing in Neon DB...</span>
+                <span>Finalizing attendance...</span>
               </>
             ) : (
               <>

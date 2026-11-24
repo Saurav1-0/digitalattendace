@@ -38,6 +38,7 @@ export interface Department {
 
 export interface Subject {
   id: number;
+  department_id?: number;
   code: string;
   name: string;
   scheme_version: string;
@@ -49,6 +50,8 @@ export interface FacultyUser {
   full_name: string;
   email: string;
   role: string;
+  department_id?: number | null;
+  is_active?: boolean;
 }
 
 export interface StudentInRoster {
@@ -56,6 +59,9 @@ export interface StudentInRoster {
   roll_number: string;
   registration_number: string;
   full_name: string;
+  is_active?: boolean;
+  class_section_id?: string | null;
+  section_name?: string;
   has_registered_faces: boolean;
   face_count: number;
 }
@@ -282,15 +288,16 @@ export async function fetchFacultyList(collegeId: string = "CUR"): Promise<Facul
 }
 
 export async function createFacultyMember(data: {
-  college_id: string;
+  college_id?: string;
   email: string;
   full_name: string;
   role?: string;
+  department_id?: number | null;
 }): Promise<FacultyUser> {
   const res = await fetch(`${API_BASE}/academic/faculty`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Failed to create faculty member" }));
@@ -319,5 +326,249 @@ export async function createFacultyAllocation(data: {
 export async function fetchAllAllocations(): Promise<FacultyAllocation[]> {
   const res = await fetch(`${API_BASE}/academic/allocations`);
   if (!res.ok) throw new Error("Failed to fetch allocations");
+  return res.json();
+}
+
+// --- Department CRUD ---
+export async function createDepartment(data: {
+  college_id?: string;
+  code: string;
+  name: string;
+}): Promise<Department> {
+  const res = await fetch(`${API_BASE}/academic/departments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to create department" }));
+    throw new Error(err.detail || "Failed to create department");
+  }
+  return res.json();
+}
+
+export async function updateDepartment(
+  deptId: number,
+  data: { code?: string; name?: string }
+): Promise<Department> {
+  const res = await fetch(`${API_BASE}/academic/departments/${deptId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to update department" }));
+    throw new Error(err.detail || "Failed to update department");
+  }
+  return res.json();
+}
+
+export async function deleteDepartment(deptId: number): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/academic/departments/${deptId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete department" }));
+    throw new Error(err.detail || "Failed to delete department");
+  }
+  return res.json();
+}
+
+// --- Class Section CRUD ---
+export async function createClassSection(data: {
+  college_id?: string;
+  department_id: number;
+  semester: number;
+  section_name: string;
+  academic_year: string;
+}): Promise<ClassSection> {
+  const res = await fetch(`${API_BASE}/academic/class-sections`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to create class section" }));
+    throw new Error(err.detail || "Failed to create class section");
+  }
+  return res.json();
+}
+
+export async function updateClassSection(
+  sectionId: string,
+  data: {
+    department_id?: number;
+    semester?: number;
+    section_name?: string;
+    academic_year?: string;
+    is_active?: boolean;
+  }
+): Promise<ClassSection> {
+  const res = await fetch(`${API_BASE}/academic/class-sections/${sectionId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to update class section" }));
+    throw new Error(err.detail || "Failed to update class section");
+  }
+  return res.json();
+}
+
+export async function deleteClassSection(sectionId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/academic/class-sections/${sectionId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete class section" }));
+    throw new Error(err.detail || "Failed to delete class section");
+  }
+  return res.json();
+}
+
+// --- Subject CRUD Updates ---
+export async function updateSubject(
+  subjectId: number,
+  data: {
+    department_id?: number;
+    code?: string;
+    name?: string;
+    scheme_version?: string;
+    credits?: number;
+  }
+): Promise<Subject> {
+  const res = await fetch(`${API_BASE}/academic/subjects/${subjectId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to update subject" }));
+    throw new Error(err.detail || "Failed to update subject");
+  }
+  return res.json();
+}
+
+export async function deleteSubject(subjectId: number): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/academic/subjects/${subjectId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete subject" }));
+    throw new Error(err.detail || "Failed to delete subject");
+  }
+  return res.json();
+}
+
+// --- Faculty CRUD Updates ---
+export async function updateFacultyMember(
+  facultyId: string,
+  data: {
+    full_name?: string;
+    email?: string;
+    role?: string;
+    department_id?: number | null;
+    is_active?: boolean;
+  }
+): Promise<FacultyUser> {
+  const res = await fetch(`${API_BASE}/academic/faculty/${facultyId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to update faculty member" }));
+    throw new Error(err.detail || "Failed to update faculty member");
+  }
+  return res.json();
+}
+
+export async function deleteFacultyMember(facultyId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/academic/faculty/${facultyId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete faculty member" }));
+    throw new Error(err.detail || "Failed to delete faculty member");
+  }
+  return res.json();
+}
+
+export async function deleteAllocation(allocationId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/academic/allocations/${allocationId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to remove allocation" }));
+    throw new Error(err.detail || "Failed to remove allocation");
+  }
+  return res.json();
+}
+
+// --- Student CRUD Updates ---
+export async function fetchAllStudents(
+  collegeId: string = "CUR",
+  classSectionId?: string,
+  searchQuery?: string
+): Promise<StudentInRoster[]> {
+  const params = new URLSearchParams({ college_id: collegeId });
+  if (classSectionId) params.append("class_section_id", classSectionId);
+  if (searchQuery) params.append("q", searchQuery);
+
+  const res = await fetch(`${API_BASE}/students?${params.toString()}`);
+  if (!res.ok) throw new Error("Failed to fetch students");
+  return res.json();
+}
+
+export async function updateStudent(
+  studentId: string,
+  data: {
+    roll_number?: string;
+    registration_number?: string;
+    full_name?: string;
+    class_section_id?: string;
+    is_active?: boolean;
+  }
+): Promise<{ message: string; student_id: string }> {
+  const res = await fetch(`${API_BASE}/students/${studentId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to update student" }));
+    throw new Error(err.detail || "Failed to update student");
+  }
+  return res.json();
+}
+
+export async function deleteStudent(studentId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/students/${studentId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete student" }));
+    throw new Error(err.detail || "Failed to delete student");
+  }
+  return res.json();
+}
+
+export async function fetchStudentFaces(
+  studentId: string
+): Promise<{ id: string; photo_path: string; created_at: string }[]> {
+  const res = await fetch(`${API_BASE}/students/${studentId}/faces`);
+  if (!res.ok) throw new Error("Failed to fetch student face portraits");
+  return res.json();
+}
+
+export async function deleteStudentFace(embeddingId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/students/faces/${embeddingId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete face portrait" }));
+    throw new Error(err.detail || "Failed to delete face portrait");
+  }
   return res.json();
 }

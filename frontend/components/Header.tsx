@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, UserCheck, Shield, GraduationCap, BarChart3, Database } from "lucide-react";
+import { Home, UserCheck, Shield, GraduationCap, BarChart3 } from "lucide-react";
 
 export default function Header() {
   const pathname = usePathname();
@@ -30,19 +30,19 @@ export default function Header() {
                 Digital Attendance
               </h1>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                AI Vision
+                Official Portal
               </span>
             </div>
             <p className="text-[11px] text-zinc-400">Classroom Multi-Angle Face Recognition</p>
           </div>
         </Link>
 
-        {/* Cloud Status Pill */}
+        {/* System Status Pill */}
         <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-800/60 border border-zinc-700/60 text-xs text-zinc-300">
-          <Database className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-          <span>Neon PostgreSQL</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span>Academic Portal</span>
           <span className="text-zinc-600">&bull;</span>
-          <span className="text-emerald-400 font-medium">Firebase Storage Live</span>
+          <span className="text-emerald-400 font-medium">System Online</span>
         </div>
 
         {/* Role Navigation */}

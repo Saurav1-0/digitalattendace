@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Digital Attendance - AI Classroom Attendance System",
-  description: "Automated AI-powered Face Recognition Digital Attendance System using YuNet and SFace",
+  title: "Digital Attendance - Academic Attendance Management",
+  description: "Automated Classroom Face Recognition Attendance Platform",
 };
 
 export default function RootLayout({
@@ -38,14 +38,14 @@ export default function RootLayout({
             <div className="flex items-center gap-2">
               <span className="font-semibold text-zinc-300">Digital Attendance System</span>
               <span>&bull;</span>
-              <span>YuNet + SFace Section Face Recognition</span>
+              <span>Academic Administration Platform</span>
             </div>
             <div className="flex items-center gap-2 text-zinc-500">
-              <span>Neon PostgreSQL</span>
+              <span>Secure Authentication</span>
               <span>&bull;</span>
-              <span>Firebase Cloud Storage</span>
+              <span>Cloud Sync</span>
               <span>&bull;</span>
-              <span>Next.js 16 + React 19</span>
+              <span>Official Institutional Release</span>
             </div>
           </div>
         </footer>

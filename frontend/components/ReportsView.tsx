@@ -123,7 +123,7 @@ export default function ReportsView() {
             )}
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Class Section: Sem 4 CSE-A &bull; Includes multi-class weighting (Theory &amp; Labs) from Neon PostgreSQL.
+            Class Section: Sem 4 CSE-A &bull; Includes multi-class weighting (Theory &amp; Labs) from academic records.
           </p>
         </div>
 

@@ -68,8 +68,8 @@ export default function HomePage() {
   const highlights = [
     {
       icon: <Cpu className="w-5 h-5 text-emerald-400" />,
-      title: "Dual-Engine Vision Pipeline",
-      desc: "YuNet lightweight ONNX detector for wide classroom angles paired with SFace ONNX 128D cosine similarity matching.",
+      title: "Advanced Facial Biometrics",
+      desc: "High-accuracy multi-angle face detection and feature recognition tuned for lecture halls and laboratory environments.",
     },
     {
       icon: <Layers className="w-5 h-5 text-teal-400" />,
@@ -78,13 +78,13 @@ export default function HomePage() {
     },
     {
       icon: <Cloud className="w-5 h-5 text-sky-400" />,
-      title: "Firebase Cloud Storage",
-      desc: "High-resolution classroom photos and student multi-angle reference portraits stored securely in Google Cloud Storage.",
+      title: "Encrypted Cloud Archiving",
+      desc: "Classroom attendance session photos and student reference portraits stored securely with institutional backup.",
     },
     {
       icon: <Database className="w-5 h-5 text-indigo-400" />,
-      title: "Neon Cloud PostgreSQL",
-      desc: "Relational schema linking colleges, departments, semester schemes, faculty allocations, and immutable attendance ledgers.",
+      title: "Integrated Academic Ledger",
+      desc: "Centralized record system linking departments, curriculum schemes, faculty allocations, and verified attendance audits.",
     },
   ];
 

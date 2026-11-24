@@ -24,6 +24,10 @@ class DepartmentBase(BaseModel):
 class DepartmentCreate(DepartmentBase):
     college_id: str
 
+class DepartmentUpdate(BaseModel):
+    code: Optional[str] = None
+    name: Optional[str] = None
+
 class DepartmentResponse(DepartmentBase):
     id: int
     college_id: str
@@ -37,6 +41,13 @@ class ClassSectionCreate(BaseModel):
     semester: int = Field(..., ge=1, le=8)
     section_name: str = "A"
     academic_year: str = "2026-2027"
+
+class ClassSectionUpdate(BaseModel):
+    department_id: Optional[int] = None
+    semester: Optional[int] = Field(None, ge=1, le=8)
+    section_name: Optional[str] = None
+    academic_year: Optional[str] = None
+    is_active: Optional[bool] = None
 
 class ClassSectionResponse(BaseModel):
     id: str
@@ -56,6 +67,13 @@ class StudentCreate(BaseModel):
     registration_number: str
     full_name: str
     class_section_id: Optional[str] = None
+
+class StudentUpdate(BaseModel):
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
+    full_name: Optional[str] = None
+    class_section_id: Optional[str] = None
+    is_active: Optional[bool] = None
 
 class StudentResponse(BaseModel):
     id: str
@@ -77,8 +95,16 @@ class SubjectCreate(BaseModel):
     scheme_version: str = "2026_NEP"
     credits: int = 3
 
+class SubjectUpdate(BaseModel):
+    department_id: Optional[int] = None
+    code: Optional[str] = None
+    name: Optional[str] = None
+    scheme_version: Optional[str] = None
+    credits: Optional[int] = None
+
 class SubjectResponse(BaseModel):
     id: int
+    department_id: int
     code: str
     name: str
     scheme_version: str
@@ -96,6 +122,14 @@ class FacultyCreate(BaseModel):
     email: str
     full_name: str
     role: str = "FACULTY"
+    department_id: Optional[int] = None
+
+class FacultyUpdate(BaseModel):
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    department_id: Optional[int] = None
+    is_active: Optional[bool] = None
 
 class FacultyAllocationResponse(BaseModel):
     id: str
