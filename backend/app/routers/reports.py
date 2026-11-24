@@ -91,15 +91,17 @@ def get_class_subject_attendance(
 @router.get("/student/registration/{reg_number}", response_model=schemas.StudentReportResponse)
 def get_student_attendance_summary(reg_number: str, db: Session = Depends(get_db)):
     """
-    Search student by registration number and return their full attendance ledger
+    Search student by registration number OR roll number and return their full attendance ledger
     across all subjects and past semesters.
     """
+    clean_identifier = reg_number.strip()
     student = db.query(models.Student).filter(
-        models.Student.registration_number == reg_number
+        (models.Student.registration_number == clean_identifier) |
+        (models.Student.roll_number == clean_identifier)
     ).first()
 
     if not student:
-        raise HTTPException(status_code=404, detail="Student not found.")
+        raise HTTPException(status_code=404, detail=f"Student with identifier '{clean_identifier}' not found.")
 
     # Fetch all confirmed attendance records for this student
     records = (

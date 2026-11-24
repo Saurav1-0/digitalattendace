@@ -60,8 +60,8 @@ export interface FacultyUser {
 
 export interface StudentInRoster {
   student_id: string;
-  roll_number: string;
-  registration_number: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
   full_name: string;
   is_active?: boolean;
   class_section_id?: string | null;
@@ -104,8 +104,8 @@ export interface SessionSummaryResponse {
 
 export interface StudentAttendanceStat {
   student_id: string;
-  roll_number: string;
-  registration_number: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
   full_name: string;
   classes_attended: number;
   total_classes_conducted: number;
@@ -130,8 +130,8 @@ export interface StudentSubjectSummary {
 
 export interface StudentReport {
   student_id: string;
-  roll_number: string;
-  registration_number: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
   full_name: string;
   subjects: StudentSubjectSummary[];
   overall_percentage: number;
@@ -222,8 +222,8 @@ export async function fetchStudentReport(registrationNumber: string): Promise<St
 
 export async function registerNewStudent(data: {
   college_id: string;
-  roll_number: string;
-  registration_number: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
   full_name: string;
   class_section_id?: string;
 }) {
@@ -528,8 +528,8 @@ export async function fetchAllStudents(
 export async function updateStudent(
   studentId: string,
   data: {
-    roll_number?: string;
-    registration_number?: string;
+    roll_number?: string | null;
+    registration_number?: string | null;
     full_name?: string;
     class_section_id?: string;
     is_active?: boolean;

@@ -1,6 +1,6 @@
 from typing import List, Optional
 from datetime import datetime, date
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # ----------------- College & Dept -----------------
 class CollegeBase(BaseModel):
@@ -63,10 +63,18 @@ class ClassSectionResponse(BaseModel):
 # ----------------- Student & Enrollment -----------------
 class StudentCreate(BaseModel):
     college_id: str
-    roll_number: str
-    registration_number: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
     full_name: str
     class_section_id: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_identifiers(self):
+        roll = (self.roll_number or "").strip()
+        reg = (self.registration_number or "").strip()
+        if not roll and not reg:
+            raise ValueError("At least one of Registration Number or Roll Number is mandatory.")
+        return self
 
 class StudentUpdate(BaseModel):
     roll_number: Optional[str] = None
@@ -78,8 +86,8 @@ class StudentUpdate(BaseModel):
 class StudentResponse(BaseModel):
     id: str
     college_id: str
-    roll_number: str
-    registration_number: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
     full_name: str
     is_active: bool
     created_at: datetime
@@ -159,7 +167,7 @@ class SessionCreate(BaseModel):
 class AttendanceRecordOut(BaseModel):
     id: str
     student_id: str
-    student_roll: str
+    student_roll: Optional[str] = None
     student_name: str
     status: str
     evidence_count: int
@@ -192,8 +200,8 @@ class SessionConfirmRequest(BaseModel):
 # ----------------- Statistics & Reports -----------------
 class StudentAttendanceStat(BaseModel):
     student_id: str
-    roll_number: str
-    registration_number: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
     full_name: str
     classes_attended: int
     total_classes_conducted: int
@@ -215,8 +223,8 @@ class StudentSubjectSummary(BaseModel):
 
 class StudentReportResponse(BaseModel):
     student_id: str
-    roll_number: str
-    registration_number: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
     full_name: str
     subjects: List[StudentSubjectSummary]
     overall_percentage: float

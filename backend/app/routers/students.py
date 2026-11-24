@@ -1,6 +1,7 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 from ..database import get_db
 from .. import models, schemas
 from ..services.storage import storage_service
@@ -29,12 +30,15 @@ def list_students(
     if class_section_id:
         query = query.join(models.SectionEnrollment).filter(models.SectionEnrollment.class_section_id == class_section_id)
     if q:
+        search_pattern = f"%{q.strip()}%"
         query = query.filter(
-            (models.Student.full_name.ilike(f"%{q}%")) |
-            (models.Student.roll_number.ilike(f"%{q}%")) |
-            (models.Student.registration_number.ilike(f"%{q}%"))
+            or_(
+                models.Student.full_name.ilike(search_pattern),
+                func.coalesce(models.Student.roll_number, "").ilike(search_pattern),
+                func.coalesce(models.Student.registration_number, "").ilike(search_pattern),
+            )
         )
-    students = query.order_by(models.Student.roll_number).all()
+    students = query.order_by(func.coalesce(models.Student.roll_number, models.Student.registration_number)).all()
     results = []
     for s in students:
         enr = s.enrollments[0] if s.enrollments else None
@@ -74,15 +78,39 @@ def get_student_details(student_id: str, db: Session = Depends(get_db)):
 @router.post("", response_model=schemas.StudentResponse)
 def register_student(student: schemas.StudentCreate, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, student.college_id)
-    existing = db.query(models.Student).filter(
-        models.Student.college_id == resolved_cid,
-        models.Student.registration_number == student.registration_number
-    ).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Student with this registration number already exists.")
+    roll = student.roll_number.strip() if student.roll_number and student.roll_number.strip() else None
+    reg = student.registration_number.strip() if student.registration_number and student.registration_number.strip() else None
+
+    # Validate that at least one identifier is present
+    if not roll and not reg:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one identifier (Registration Number or Roll Number) is mandatory."
+        )
+
+    # Check for duplicate roll number if provided
+    if roll:
+        existing_roll = db.query(models.Student).filter(
+            models.Student.college_id == resolved_cid,
+            models.Student.roll_number == roll
+        ).first()
+        if existing_roll:
+            raise HTTPException(status_code=400, detail=f"Student with roll number '{roll}' already exists.")
+
+    # Check for duplicate registration number if provided
+    if reg:
+        existing_reg = db.query(models.Student).filter(
+            models.Student.college_id == resolved_cid,
+            models.Student.registration_number == reg
+        ).first()
+        if existing_reg:
+            raise HTTPException(status_code=400, detail=f"Student with registration number '{reg}' already exists.")
 
     student_data = student.model_dump()
     student_data["college_id"] = resolved_cid
+    student_data["roll_number"] = roll
+    student_data["registration_number"] = reg
+    student_data["full_name"] = student.full_name.strip()
     class_section_id = student_data.pop("class_section_id", None)
 
     db_student = models.Student(**student_data)
@@ -106,12 +134,47 @@ def update_student(student_id: str, data: schemas.StudentUpdate, db: Session = D
     student = db.query(models.Student).filter(models.Student.id == student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found.")
-    if data.roll_number is not None:
-        student.roll_number = data.roll_number
-    if data.registration_number is not None:
-        student.registration_number = data.registration_number
-    if data.full_name is not None:
-        student.full_name = data.full_name
+
+    new_roll = data.roll_number.strip() if data.roll_number is not None else student.roll_number
+    new_reg = data.registration_number.strip() if data.registration_number is not None else student.registration_number
+
+    # Normalize empty strings to None
+    if new_roll == "":
+        new_roll = None
+    if new_reg == "":
+        new_reg = None
+
+    if not new_roll and not new_reg:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one identifier (Registration Number or Roll Number) is mandatory."
+        )
+
+    # Check duplicate roll number if changed
+    if new_roll and new_roll != student.roll_number:
+        dup = db.query(models.Student).filter(
+            models.Student.college_id == student.college_id,
+            models.Student.roll_number == new_roll,
+            models.Student.id != student.id
+        ).first()
+        if dup:
+            raise HTTPException(status_code=400, detail=f"Student with roll number '{new_roll}' already exists.")
+
+    # Check duplicate registration number if changed
+    if new_reg and new_reg != student.registration_number:
+        dup = db.query(models.Student).filter(
+            models.Student.college_id == student.college_id,
+            models.Student.registration_number == new_reg,
+            models.Student.id != student.id
+        ).first()
+        if dup:
+            raise HTTPException(status_code=400, detail=f"Student with registration number '{new_reg}' already exists.")
+
+    student.roll_number = new_roll
+    student.registration_number = new_reg
+
+    if data.full_name is not None and data.full_name.strip():
+        student.full_name = data.full_name.strip()
     if data.is_active is not None:
         student.is_active = data.is_active
 

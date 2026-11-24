@@ -492,19 +492,25 @@ export default function HodView() {
   // ==================== 5. STUDENT & BIOMETRIC CRUD ====================
   const handleRegisterStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStdRoll.trim() || !newStdReg.trim() || !newStdName.trim()) {
-      setError("Roll Number, Registration ID, and Student Name are required.");
+    const roll = newStdRoll.trim();
+    const reg = newStdReg.trim();
+    if (!newStdName.trim()) {
+      setError("Student full name is required.");
+      return;
+    }
+    if (!roll && !reg) {
+      setError("Please enter at least one identifier: Roll Number or Registration Number.");
       return;
     }
     try {
       await registerNewStudent({
         college_id: collegeId,
-        roll_number: newStdRoll.trim(),
-        registration_number: newStdReg.trim(),
+        roll_number: roll || null,
+        registration_number: reg || null,
         full_name: newStdName.trim(),
         class_section_id: newStdSectionId || undefined,
       });
-      setSuccess(`Student "${newStdName}" enrolled!`);
+      setSuccess(`Student "${newStdName}" enrolled successfully!`);
       setNewStdRoll("");
       setNewStdReg("");
       setNewStdName("");
@@ -518,15 +524,25 @@ export default function HodView() {
   const handleUpdateStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editModal.type !== "student") return;
+    const roll = editModal.data.roll_number ? editModal.data.roll_number.trim() : "";
+    const reg = editModal.data.registration_number ? editModal.data.registration_number.trim() : "";
+    if (!editModal.data.full_name?.trim()) {
+      setError("Student full name is required.");
+      return;
+    }
+    if (!roll && !reg) {
+      setError("Please enter at least one identifier: Roll Number or Registration Number.");
+      return;
+    }
     try {
       await updateStudent(editModal.data.student_id, {
-        roll_number: editModal.data.roll_number.trim(),
-        registration_number: editModal.data.registration_number.trim(),
+        roll_number: roll || null,
+        registration_number: reg || null,
         full_name: editModal.data.full_name.trim(),
         class_section_id: editModal.data.class_section_id || undefined,
         is_active: editModal.data.is_active,
       });
-      setSuccess("Student details updated!");
+      setSuccess("Student details updated successfully!");
       setEditModal({ type: null, data: null });
       const updated = await fetchAllStudents(collegeId);
       setStudents(updated);
@@ -620,10 +636,12 @@ export default function HodView() {
   );
 
   const filteredStudents = students.filter((s) => {
+    const q = studentSearch.toLowerCase().trim();
     const matchesSearch =
-      s.full_name.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      s.roll_number.toLowerCase().includes(studentSearch.toLowerCase()) ||
-      s.registration_number.toLowerCase().includes(studentSearch.toLowerCase());
+      !q ||
+      (s.full_name || "").toLowerCase().includes(q) ||
+      (s.roll_number || "").toLowerCase().includes(q) ||
+      (s.registration_number || "").toLowerCase().includes(q);
     const matchesSec =
       studentSectionFilter === "all" || s.class_section_id === studentSectionFilter;
     return matchesSearch && matchesSec;
@@ -1432,7 +1450,9 @@ export default function HodView() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Roll Number</label>
+                <label className="block text-xs text-zinc-400 mb-1">
+                  Roll Number <span className="text-[10px] text-zinc-500 font-normal">(or Reg No)</span>
+                </label>
                 <input
                   type="text"
                   placeholder="e.g. 23105129099"
@@ -1443,10 +1463,12 @@ export default function HodView() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Registration / Admission ID</label>
+                <label className="block text-xs text-zinc-400 mb-1">
+                  Registration / Admission ID <span className="text-[10px] text-zinc-500 font-normal">(or Roll No)</span>
+                </label>
                 <input
                   type="text"
-                  placeholder="e.g. 23105129099"
+                  placeholder="e.g. REG-2026-099"
                   value={newStdReg}
                   onChange={(e) => setNewStdReg(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
@@ -1454,7 +1476,7 @@ export default function HodView() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Student Full Name</label>
+                <label className="block text-xs text-zinc-400 mb-1">Student Full Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. Priya Sharma"
@@ -1463,6 +1485,10 @@ export default function HodView() {
                   className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
                 />
               </div>
+
+              <p className="text-[10px] text-zinc-500">
+                * Note: At least one identifier (Roll No or Registration No) is mandatory.
+              </p>
 
               <button
                 type="submit"
@@ -1496,11 +1522,11 @@ export default function HodView() {
                   ))}
                 </select>
 
-                <div className="relative w-44">
+                <div className="relative w-56">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
                     type="text"
-                    placeholder="Search roll/name..."
+                    placeholder="Search Roll, Reg No, Name..."
                     value={studentSearch}
                     onChange={(e) => setStudentSearch(e.target.value)}
                     className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
@@ -1513,7 +1539,7 @@ export default function HodView() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
                   <tr>
-                    <th className="py-2.5 px-3">Roll No</th>
+                    <th className="py-2.5 px-3">Roll / Reg No</th>
                     <th className="py-2.5 px-3">Student Name</th>
                     <th className="py-2.5 px-3">Section</th>
                     <th className="py-2.5 px-3">Biometric Templates</th>
@@ -1530,7 +1556,12 @@ export default function HodView() {
                   ) : (
                     filteredStudents.map((st) => (
                       <tr key={st.student_id} className="hover:bg-zinc-800/30 transition">
-                        <td className="py-2.5 px-3 font-mono font-bold text-white">{st.roll_number}</td>
+                        <td className="py-2.5 px-3 font-mono text-white">
+                          <div className="font-bold">{st.roll_number || st.registration_number || "—"}</div>
+                          {st.roll_number && st.registration_number && (
+                            <div className="text-[10px] text-zinc-400 font-normal">Reg: {st.registration_number}</div>
+                          )}
+                        </td>
                         <td className="py-2.5 px-3 font-semibold text-zinc-200">{st.full_name}</td>
                         <td className="py-2.5 px-3 text-zinc-400">
                           {st.section_name || "Unassigned"}
@@ -1911,10 +1942,12 @@ export default function HodView() {
             {editModal.type === "student" && (
               <form onSubmit={handleUpdateStudent} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Roll Number</label>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    Roll Number <span className="text-[10px] text-zinc-500 font-normal">(or Reg No)</span>
+                  </label>
                   <input
                     type="text"
-                    value={editModal.data.roll_number}
+                    value={editModal.data.roll_number || ""}
                     onChange={(e) =>
                       setEditModal({
                         ...editModal,
@@ -1925,10 +1958,12 @@ export default function HodView() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Registration / Admission ID</label>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    Registration / Admission ID <span className="text-[10px] text-zinc-500 font-normal">(or Roll No)</span>
+                  </label>
                   <input
                     type="text"
-                    value={editModal.data.registration_number}
+                    value={editModal.data.registration_number || ""}
                     onChange={(e) =>
                       setEditModal({
                         ...editModal,
@@ -1939,7 +1974,7 @@ export default function HodView() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Student Name</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Student Name *</label>
                   <input
                     type="text"
                     value={editModal.data.full_name}
@@ -1952,6 +1987,9 @@ export default function HodView() {
                     className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
                   />
                 </div>
+                <p className="text-[10px] text-zinc-500">
+                  * Note: At least one identifier (Roll No or Registration No) must remain.
+                </p>
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">Class Section</label>
                   <select

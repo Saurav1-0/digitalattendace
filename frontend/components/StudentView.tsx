@@ -103,15 +103,19 @@ export default function StudentView() {
           {/* Overview Profile Card */}
           <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-xl font-bold text-white">{report.full_name}</h3>
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
-                  Roll: {report.roll_number}
-                </span>
+                {report.roll_number && (
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+                    Roll: {report.roll_number}
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-zinc-400">
-                Registration ID: <span className="font-mono text-zinc-300">{report.registration_number}</span>
-              </p>
+              {report.registration_number && (
+                <p className="text-xs text-zinc-400">
+                  Registration ID: <span className="font-mono text-zinc-300">{report.registration_number}</span>
+                </p>
+              )}
             </div>
 
             {/* Overall Attendance Meter */}

@@ -190,9 +190,9 @@ export default function ReportsView() {
                 const isShortage = st.attendance_percentage < 75;
                 return (
                   <tr key={st.student_id} className="hover:bg-zinc-800/30 transition">
-                    <td className="py-3 px-4 font-mono font-medium text-white">{st.roll_number}</td>
+                    <td className="py-3 px-4 font-mono font-medium text-white">{st.roll_number || "—"}</td>
                     <td className="py-3 px-4 text-zinc-200">{st.full_name}</td>
-                    <td className="py-3 px-4 font-mono text-zinc-400">{st.registration_number}</td>
+                    <td className="py-3 px-4 font-mono text-zinc-400">{st.registration_number || "—"}</td>
                     <td className="py-3 px-4 text-zinc-300">
                       <span className="font-bold text-white">{st.classes_attended}</span> /{" "}
                       {st.total_classes_conducted}

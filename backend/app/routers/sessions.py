@@ -170,7 +170,7 @@ def create_and_process_session(
         record_outputs.append(schemas.AttendanceRecordOut(
             id=db_rec.id,
             student_id=student.id,
-            student_roll=student.roll_number,
+            student_roll=student.roll_number or student.registration_number or "—",
             student_name=student.full_name,
             status=rec_status,
             evidence_count=ev_count,
