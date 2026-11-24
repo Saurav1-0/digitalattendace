@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { BarChart3, Users, Download } from "lucide-react";
-import { fetchClassSubjectReport, ClassSubjectReport } from "../lib/api";
+import { fetchClassSubjectReport, ClassSubjectReport, API_BASE } from "../lib/api";
 
 export default function ReportsView() {
   const [report, setReport] = useState<ClassSubjectReport>({
@@ -72,11 +72,11 @@ export default function ReportsView() {
     let isMounted = true;
     async function init() {
       try {
-        const res = await fetch("http://127.0.0.1:8000/api/academic/colleges");
+        const res = await fetch(`${API_BASE}/academic/colleges`);
         const colleges = await res.json();
         if (colleges.length > 0) {
           const secRes = await fetch(
-            `http://127.0.0.1:8000/api/academic/class-sections?college_id=${colleges[0].id}`
+            `${API_BASE}/academic/class-sections?college_id=${colleges[0].id}`
           );
           const sections = await secRes.json();
           if (sections.length > 0) {

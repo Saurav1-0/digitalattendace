@@ -14,10 +14,18 @@ app = FastAPI(
     description="Automated Digital Attendance System for Colleges using YuNet and SFace with Multi-Face Registration."
 )
 
-# CORS configuration for Frontend (Next.js) & Cloud environments
+# CORS configuration: Explicitly allow both localhost and 127.0.0.1 origins
+origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Adjust to specific domains in production
+    allow_origins=origins,
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
