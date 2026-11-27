@@ -72,14 +72,14 @@ export default function StudentView() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Search Header */}
-      <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4 shadow-sm">
+      <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] space-y-4 shadow-sm">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <User className="w-5 h-5 text-emerald-400" />
-            <span>Student Attendance Portal</span>
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <User className="w-4 h-4 text-emerald-400" />
+            <span>Student Attendance</span>
           </h2>
           <p className="text-xs text-zinc-400 mt-0.5">
-            View your real-time attendance percentage across all enrolled subjects and semesters.
+            Check attendance percentage and records across all enrolled subjects
           </p>
         </div>
 
@@ -93,20 +93,20 @@ export default function StudentView() {
               value={regNumber}
               onChange={(e) => setRegNumber(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700 text-white text-xs placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-xs placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500"
             />
           </div>
           <button
             onClick={() => handleSearch()}
             disabled={loading}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition disabled:opacity-50 cursor-pointer shadow-md shadow-emerald-600/10"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-50 cursor-pointer shadow-sm shadow-indigo-600/30"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Check Ledger</span>}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Search</span>}
           </button>
         </div>
 
         {/* Quick Click Badges */}
-        <div className="flex items-center gap-2 flex-wrap pt-1">
+        <div className="flex items-center gap-2 flex-wrap pt-0.5">
           <span className="text-[11px] text-zinc-500">Quick Test:</span>
           {sampleStudents.map((s) => (
             <button
@@ -115,7 +115,7 @@ export default function StudentView() {
                 setRegNumber(s.reg);
                 handleSearch(s.reg);
               }}
-              className="text-[11px] px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-mono transition border border-zinc-700/60 cursor-pointer"
+              className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 font-mono transition border border-white/[0.06] cursor-pointer"
             >
               {s.reg} ({s.name.split(" ")[0]})
             </button>
@@ -125,7 +125,7 @@ export default function StudentView() {
 
       {/* Error View */}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
@@ -133,14 +133,14 @@ export default function StudentView() {
 
       {/* Student Attendance Result */}
       {report && (
-        <div className="space-y-6 animate-in fade-in duration-200">
+        <div className="space-y-5 animate-in fade-in duration-200">
           {/* Overview Profile Card */}
-          <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xl font-bold text-white">{report.full_name}</h3>
+                <h3 className="text-lg font-bold text-white">{report.full_name}</h3>
                 {report.roll_number && (
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
                     Roll: {report.roll_number}
                   </span>
                 )}
@@ -153,19 +153,25 @@ export default function StudentView() {
             </div>
 
             {/* Overall Attendance Meter */}
-            <div className="flex items-center gap-4 p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
+            <div className="flex items-center gap-3.5 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
               <div className="text-right">
-                <span className="text-[11px] text-zinc-400 uppercase font-medium">Overall Aggregate</span>
-                <div className="text-2xl font-bold text-white">
+                <span className="text-[10px] text-zinc-400 uppercase font-medium">Overall Attendance</span>
+                <div className="text-xl font-bold text-white">
                   {report.overall_percentage.toFixed(1)}%
                 </div>
               </div>
 
-              <div className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-sm border-2 border-emerald-500 text-emerald-400 bg-emerald-500/10">
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 ${
+                  report.overall_percentage >= 75
+                    ? "border-emerald-500 text-emerald-400 bg-emerald-500/10"
+                    : "border-rose-500 text-rose-400 bg-rose-500/10"
+                }`}
+              >
                 {report.overall_percentage >= 75 ? (
-                  <CheckCircle className="w-6 h-6 text-emerald-400" />
+                  <CheckCircle className="w-5 h-5 text-emerald-400" />
                 ) : (
-                  <AlertTriangle className="w-6 h-6 text-rose-400" />
+                  <AlertTriangle className="w-5 h-5 text-rose-400" />
                 )}
               </div>
             </div>
@@ -173,20 +179,19 @@ export default function StudentView() {
 
           {/* Low Attendance Alert Banner (< 75%) */}
           {report.overall_percentage < 75 ? (
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 flex-shrink-0 text-rose-400" />
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0 text-rose-400" />
               <div>
-                <span className="font-bold">Low Attendance Warning: </span>
-                Your overall attendance is currently {report.overall_percentage.toFixed(1)}%, which is below the
-                required 75% college exam eligibility criterion. Please meet your department HOD.
+                <span className="font-bold">Attendance Shortage: </span>
+                {report.overall_percentage.toFixed(1)}% is below the required 75% examination eligibility criteria.
               </div>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-3">
-              <CheckCircle className="w-5 h-5 flex-shrink-0 text-emerald-400" />
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-center gap-2.5">
+              <CheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-400" />
               <div>
-                <span className="font-bold">Good Standing: </span>
-                Your attendance is above 75%. You meet the university criteria for the semester examinations.
+                <span className="font-bold">Eligible: </span>
+                Attendance is above 75%. Meets semester examination requirements.
               </div>
             </div>
           )}
@@ -194,13 +199,13 @@ export default function StudentView() {
           {/* Subject-Wise Ledger Breakdown */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-emerald-400" />
-              <span>Subject-wise Breakdown</span>
+              <BookOpen className="w-4 h-4 text-indigo-400" />
+              <span>Subject Breakdown</span>
             </h4>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {report.subjects.length === 0 ? (
-                <div className="col-span-2 p-8 text-center text-xs text-zinc-500 bg-zinc-900 rounded-xl border border-zinc-800">
+                <div className="col-span-2 p-8 text-center text-xs text-zinc-500 bg-zinc-900/40 rounded-xl border border-white/[0.08]">
                   No attendance sessions recorded yet for this student.
                 </div>
               ) : (
@@ -209,11 +214,11 @@ export default function StudentView() {
                   return (
                     <div
                       key={sub.subject_code}
-                      className="p-5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition flex flex-col justify-between space-y-4"
+                      className="p-4 rounded-xl bg-zinc-900/60 border border-white/[0.08] hover:border-white/[0.14] transition flex flex-col justify-between space-y-3"
                     >
                       <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                             {sub.subject_code}
                           </span>
                           <span
@@ -224,12 +229,12 @@ export default function StudentView() {
                             {sub.attendance_percentage.toFixed(1)}%
                           </span>
                         </div>
-                        <h5 className="text-sm font-semibold text-white">{sub.subject_name}</h5>
+                        <h5 className="text-sm font-medium text-white">{sub.subject_name}</h5>
                       </div>
 
                       {/* Progress Bar */}
-                      <div className="space-y-1.5">
-                        <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                      <div className="space-y-1">
+                        <div className="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-500 ${
                               isLow ? "bg-rose-500" : "bg-emerald-500"
@@ -242,7 +247,7 @@ export default function StudentView() {
                             Attended: <strong className="text-zinc-300">{sub.classes_attended}</strong> /{" "}
                             {sub.total_classes_conducted}
                           </span>
-                          <span className={isLow ? "text-rose-400 font-medium" : "text-emerald-400"}>
+                          <span className={isLow ? "text-rose-400 font-medium" : "text-emerald-400 font-medium"}>
                             {isLow ? "Shortage" : "Eligible"}
                           </span>
                         </div>

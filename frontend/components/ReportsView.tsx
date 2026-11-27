@@ -109,27 +109,27 @@ export default function ReportsView() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header */}
-      <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-sky-400" />
               <span>Section Attendance Ledger</span>
             </h2>
             {report && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium font-mono">
                 {report.subject_code} &bull; {report.subject_name}
               </span>
             )}
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Class Section: Sem 4 CSE-A &bull; Includes multi-class weighting (Theory &amp; Labs) from academic records.
+            Class Section: Sem 4 CSE-A &bull; Includes theory and laboratory sessions
           </p>
         </div>
 
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition border border-zinc-700 cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold transition border border-white/[0.08] cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export / Print</span>
@@ -137,74 +137,74 @@ export default function ReportsView() {
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800">
-          <span className="text-[11px] text-zinc-400 uppercase font-medium">Total Sessions Held</span>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/[0.08]">
+          <span className="text-[10px] text-zinc-400 uppercase font-medium">Total Sessions</span>
           <div className="text-2xl font-bold text-white mt-1">{report?.total_sessions || 0}</div>
-          <span className="text-[11px] text-zinc-500">Recorded sessions</span>
+          <span className="text-[11px] text-zinc-500">Conducted</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-zinc-900 border border-zinc-800">
-          <span className="text-[11px] text-zinc-400 uppercase font-medium">Class Average</span>
-          <div className="text-2xl font-bold text-emerald-400 mt-1">{averagePct}%</div>
-          <span className="text-[11px] text-zinc-500">Across all students</span>
+        <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/[0.08]">
+          <span className="text-[10px] text-zinc-400 uppercase font-medium">Class Average</span>
+          <div className="text-2xl font-bold text-sky-400 mt-1">{averagePct}%</div>
+          <span className="text-[11px] text-zinc-500">Attendance</span>
         </div>
 
         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-          <span className="text-[11px] text-emerald-400 uppercase font-medium">Eligible (&ge; 75%)</span>
+          <span className="text-[10px] text-emerald-400 uppercase font-medium">Eligible (&ge; 75%)</span>
           <div className="text-2xl font-bold text-emerald-400 mt-1">{eligibleCount}</div>
           <span className="text-[11px] text-emerald-500">Exam ready</span>
         </div>
 
         <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20">
-          <span className="text-[11px] text-rose-400 uppercase font-medium">Shortage (&lt; 75%)</span>
+          <span className="text-[10px] text-rose-400 uppercase font-medium">Shortage (&lt; 75%)</span>
           <div className="text-2xl font-bold text-rose-400 mt-1">{shortageCount}</div>
           <span className="text-[11px] text-rose-400">Needs attention</span>
         </div>
       </div>
 
       {/* Roster Table */}
-      <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+      <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Users className="w-4 h-4 text-emerald-400" />
+            <Users className="w-4 h-4 text-sky-400" />
             <span>Student Attendance Ledger</span>
           </h3>
           <span className="text-xs text-zinc-400 font-mono">{students.length} students</span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
+        <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
           <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+            <thead className="bg-white/[0.03] uppercase text-zinc-400 text-[10px] border-b border-white/[0.06]">
               <tr>
-                <th className="py-3 px-4">Roll Number</th>
-                <th className="py-3 px-4">Student Name</th>
-                <th className="py-3 px-4">Registration ID</th>
-                <th className="py-3 px-4">Attended / Total</th>
-                <th className="py-3 px-4">Percentage</th>
-                <th className="py-3 px-4 text-right">Status</th>
+                <th className="py-2.5 px-3">Roll Number</th>
+                <th className="py-2.5 px-3">Student Name</th>
+                <th className="py-2.5 px-3">Registration ID</th>
+                <th className="py-2.5 px-3">Attended / Total</th>
+                <th className="py-2.5 px-3">Percentage</th>
+                <th className="py-2.5 px-3 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/[0.05]">
               {students.map((st) => {
                 const isShortage = st.attendance_percentage < 75;
                 return (
-                  <tr key={st.student_id} className="hover:bg-zinc-800/30 transition">
-                    <td className="py-3 px-4 font-mono font-medium text-white">{st.roll_number || "—"}</td>
-                    <td className="py-3 px-4 text-zinc-200">{st.full_name}</td>
-                    <td className="py-3 px-4 font-mono text-zinc-400">{st.registration_number || "—"}</td>
-                    <td className="py-3 px-4 text-zinc-300">
+                  <tr key={st.student_id} className="hover:bg-white/[0.02] transition">
+                    <td className="py-2.5 px-3 font-mono font-medium text-white">{st.roll_number || "—"}</td>
+                    <td className="py-2.5 px-3 text-zinc-200">{st.full_name}</td>
+                    <td className="py-2.5 px-3 font-mono text-zinc-400">{st.registration_number || "—"}</td>
+                    <td className="py-2.5 px-3 text-zinc-300">
                       <span className="font-bold text-white">{st.classes_attended}</span> /{" "}
                       {st.total_classes_conducted}
                     </td>
-                    <td className="py-3 px-4 font-mono">
+                    <td className="py-2.5 px-3 font-mono">
                       <span className={isShortage ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
                         {st.attendance_percentage.toFixed(1)}%
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-2.5 px-3 text-right">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
                           isShortage
                             ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
                             : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"

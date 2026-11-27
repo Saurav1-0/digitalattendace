@@ -3,50 +3,34 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, UserCheck, Shield, GraduationCap, BarChart3 } from "lucide-react";
+import { Home, UserCheck, Shield, GraduationCap, BarChart3, CheckSquare } from "lucide-react";
 
 export default function Header() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: "/", label: "Home", icon: <Home className="w-4 h-4" /> },
-    { href: "/faculty", label: "Faculty", icon: <UserCheck className="w-4 h-4" /> },
-    { href: "/hod", label: "HOD / Admin", icon: <Shield className="w-4 h-4" /> },
-    { href: "/student", label: "Student", icon: <GraduationCap className="w-4 h-4" /> },
-    { href: "/reports", label: "Reports", icon: <BarChart3 className="w-4 h-4" /> },
+    { href: "/", label: "Home", icon: <Home className="w-3.5 h-3.5" /> },
+    { href: "/faculty", label: "Faculty", icon: <UserCheck className="w-3.5 h-3.5" /> },
+    { href: "/hod", label: "HOD / Admin", icon: <Shield className="w-3.5 h-3.5" /> },
+    { href: "/student", label: "Student", icon: <GraduationCap className="w-3.5 h-3.5" /> },
+    { href: "/reports", label: "Reports", icon: <BarChart3 className="w-3.5 h-3.5" /> },
   ];
 
   return (
-    <header className="border-b border-zinc-800 bg-zinc-900/90 backdrop-blur sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header className="border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-xl sticky top-0 z-50 transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white font-black tracking-wider text-sm shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-            DA
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
+            <CheckSquare className="w-4 h-4 stroke-[2.5]" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-white tracking-tight group-hover:text-emerald-400 transition-colors">
-                Digital Attendance
-              </h1>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Official Portal
-              </span>
-            </div>
-            <p className="text-[11px] text-zinc-400">Classroom Multi-Angle Face Recognition</p>
-          </div>
+          <span className="text-sm sm:text-base font-bold text-white tracking-tight group-hover:text-indigo-300 transition-colors">
+            Digital Attendance
+          </span>
         </Link>
 
-        {/* System Status Pill */}
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-800/60 border border-zinc-700/60 text-xs text-zinc-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Academic Portal</span>
-          <span className="text-zinc-600">&bull;</span>
-          <span className="text-emerald-400 font-medium">System Online</span>
-        </div>
-
         {/* Role Navigation */}
-        <nav className="flex items-center gap-1 bg-zinc-800/80 p-1 rounded-xl border border-zinc-700/60 text-xs sm:text-sm">
+        <nav className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] text-xs">
           {navItems.map((item) => {
             const isActive =
               item.href === "/"
@@ -59,12 +43,12 @@ export default function Header() {
                 href={item.href}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                   isActive
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-semibold"
+                    : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
                 }`}
               >
                 {item.icon}
-                <span>{item.label}</span>
+                <span className="hidden sm:inline">{item.label}</span>
               </Link>
             );
           })}

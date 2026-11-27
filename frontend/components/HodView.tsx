@@ -668,21 +668,14 @@ export default function HodView() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Header */}
-      <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 flex-shrink-0">
-            <Shield className="w-6 h-6" />
+          <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400 flex-shrink-0">
+            <Shield className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-white tracking-tight">HOD Administration Portal</h2>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                Full Management
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Complete administrative control over Departments, Classes, Subjects, Faculty, and Student Enrolments.
-            </p>
+            <h2 className="text-base font-bold text-white tracking-tight">Department Administration</h2>
+            <p className="text-xs text-zinc-400">Curriculum, faculty allocations, and student rosters</p>
           </div>
         </div>
 
@@ -690,73 +683,73 @@ export default function HodView() {
         <button
           onClick={reloadAll}
           disabled={loading}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold border border-zinc-700 transition cursor-pointer self-start md:self-auto disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold border border-white/[0.08] transition cursor-pointer self-start md:self-auto disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Refresh Data</span>
+          <span>Refresh</span>
         </button>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-zinc-800 text-xs sm:text-sm">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
         <button
           onClick={() => handleTabChange("departments")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "departments"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-              : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
           }`}
         >
-          <Building2 className="w-4 h-4" />
+          <Building2 className="w-3.5 h-3.5" />
           <span>Departments ({departments.length})</span>
         </button>
 
         <button
           onClick={() => handleTabChange("classes")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "classes"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-              : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
           }`}
         >
-          <Layers className="w-4 h-4" />
-          <span>Class Sections ({classSections.length})</span>
+          <Layers className="w-3.5 h-3.5" />
+          <span>Classes ({classSections.length})</span>
         </button>
 
         <button
           onClick={() => handleTabChange("subjects")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "subjects"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-              : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
           }`}
         >
-          <BookOpen className="w-4 h-4" />
+          <BookOpen className="w-3.5 h-3.5" />
           <span>Subjects ({subjects.length})</span>
         </button>
 
         <button
           onClick={() => handleTabChange("faculty")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "faculty"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-              : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
           }`}
         >
-          <UserCheck className="w-4 h-4" />
-          <span>Faculty &amp; Allocations ({facultyMembers.length})</span>
+          <UserCheck className="w-3.5 h-3.5" />
+          <span>Faculty ({facultyMembers.length})</span>
         </button>
 
         <button
           onClick={() => handleTabChange("students")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "students"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
-              : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
           }`}
         >
-          <Users className="w-4 h-4" />
-          <span>Students &amp; Face Biometrics ({students.length})</span>
+          <Users className="w-3.5 h-3.5" />
+          <span>Students ({students.length})</span>
         </button>
       </div>
 
