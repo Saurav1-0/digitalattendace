@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     COSINE_THRESHOLD: float = 0.45
     MINIMUM_MARGIN: float = 0.05
 
+    # CORS Allowed Origins (comma-separated, e.g. https://my-app.vercel.app)
+    CORS_ORIGINS: str = ""
+
     @field_validator("DATABASE_URL", mode="before")
     def clean_database_url(cls, v: str) -> str:
         if isinstance(v, str):

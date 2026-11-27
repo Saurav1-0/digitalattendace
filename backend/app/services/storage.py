@@ -6,27 +6,38 @@ from typing import Optional, Tuple
 from fastapi import UploadFile
 from ..config import settings
 
+import json
+
 # Initialize Firebase Admin
 firebase_bucket = None
+firebase_key_json = os.environ.get("FIREBASE_CREDENTIALS_JSON")
 firebase_key_path = Path(settings.FIREBASE_CREDENTIALS_PATH)
 
-if firebase_key_path.is_file():
-    try:
-        import firebase_admin
-        from firebase_admin import credentials, storage
+try:
+    import firebase_admin
+    from firebase_admin import credentials, storage
 
-        if not firebase_admin._apps:
+    if not firebase_admin._apps:
+        cred = None
+        if firebase_key_json:
+            try:
+                cred_dict = json.loads(firebase_key_json)
+                cred = credentials.Certificate(cred_dict)
+            except Exception as ex:
+                print(f"[Firebase Storage] Error parsing FIREBASE_CREDENTIALS_JSON: {ex}")
+        elif firebase_key_path.is_file():
             cred = credentials.Certificate(str(firebase_key_path))
+
+        if cred:
             bucket_name = settings.FIREBASE_STORAGE_BUCKET
             firebase_admin.initialize_app(cred, {
                 "storageBucket": bucket_name
             } if bucket_name else None)
-
-        firebase_bucket = storage.bucket()
-        print(f"[Firebase Storage] Connected to cloud bucket: {firebase_bucket.name}")
-    except Exception as e:
-        print(f"[Firebase Storage] Warning: Could not initialize Firebase ({e}). Using local storage.")
-        firebase_bucket = None
+            firebase_bucket = storage.bucket()
+            print(f"[Firebase Storage] Connected to cloud bucket: {firebase_bucket.name}")
+except Exception as e:
+    print(f"[Firebase Storage] Warning: Could not initialize Firebase ({e}). Using local storage.")
+    firebase_bucket = None
 
 
 class StorageService:

@@ -14,7 +14,7 @@ app = FastAPI(
     description="Automated Digital Attendance System for Colleges using YuNet and SFace with Multi-Face Registration."
 )
 
-# CORS configuration: Explicitly allow both localhost and 127.0.0.1 origins
+# CORS configuration: Allow localhost, Vercel deployments, and custom production domains
 origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
@@ -22,10 +22,16 @@ origins = [
     "http://127.0.0.1:8000",
 ]
 
+if getattr(settings, "CORS_ORIGINS", None):
+    for domain in settings.CORS_ORIGINS.split(","):
+        cleaned = domain.strip()
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_origin_regex=r"https?://.*(vercel\.app|localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
