@@ -19,6 +19,8 @@ import {
   Check,
   CalendarDays,
   Sparkles,
+  ArrowLeft,
+  BookOpen,
 } from "lucide-react";
 import {
   FacultyAllocation,
@@ -160,20 +162,19 @@ export default function FacultyView() {
         if (isMounted) {
           setClasses(fetched || []);
 
-          // Restore class from URL if present, or auto-select first class
+          // Restore class from URL ONLY if allocation_id was explicitly provided in the URL!
           const params = new URLSearchParams(window.location.search);
           const urlAllocId = params.get("allocation_id");
           if (urlAllocId) {
             const matched = fetched?.find((c) => c.allocation_id === urlAllocId);
             if (matched) {
               setSelectedClass(matched);
-            } else if (fetched && fetched.length > 0) {
-              setSelectedClass(fetched[0]);
-              updateUrlParams({ allocation_id: fetched[0].allocation_id });
+            } else {
+              setSelectedClass(null);
             }
-          } else if (fetched && fetched.length > 0) {
-            setSelectedClass(fetched[0]);
-            updateUrlParams({ allocation_id: fetched[0].allocation_id });
+          } else {
+            // First show all classes assigned to the selected faculty
+            setSelectedClass(null);
           }
         }
       } catch (err: unknown) {
@@ -274,6 +275,7 @@ export default function FacultyView() {
   };
 
   // Generate 28-day scrollable window + any historical session dates
+  // Sorted descending so today (current date) is at index 0 (on screen without scrolling)
   const generateDatePills = () => {
     if (!mounted) return [];
 
@@ -287,8 +289,8 @@ export default function FacultyView() {
     }[] = [];
 
     const todayObj = new Date();
-    // 27 days back + today
-    for (let i = 27; i >= 0; i--) {
+    // 0 to 27 days back: Today (i=0) down to past dates
+    for (let i = 0; i <= 27; i++) {
       const d = new Date();
       d.setDate(todayObj.getDate() - i);
       const year = d.getFullYear();
@@ -320,8 +322,24 @@ export default function FacultyView() {
       }
     }
 
-    return list.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+    // Sort descending: newest first so current date is immediately visible at the left without scrolling
+    return list.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
   };
+
+  // Keep the active/current date smoothly visible without requiring manual scroll
+  useEffect(() => {
+    if (!dateScrollRef.current) return;
+    const activeEl = dateScrollRef.current.querySelector(
+      `[data-date="${effectiveDate}"]`
+    ) as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({
+        behavior: "smooth",
+        inline: "nearest",
+        block: "nearest",
+      });
+    }
+  }, [effectiveDate, selectedClass]);
 
   const scrollDates = (offset: number) => {
     if (dateScrollRef.current) {
@@ -473,54 +491,67 @@ export default function FacultyView() {
       {/* Main View: Class Selection Cards vs Active Subject Portal */}
       {!selectedClass ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">
-              Assigned Subjects ({classes.length})
-            </h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-indigo-400" />
+                <span>Assigned Classes ({classes.length})</span>
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Classes allocated to {currentFaculty?.full_name || "Faculty"}. Select a class below to inspect records or take attendance.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-indigo-300 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20 self-start sm:self-auto">
+              {currentFaculty?.full_name || "Faculty"}
+            </span>
           </div>
 
           {loadingClasses ? (
             <div className="p-12 text-center text-zinc-400 text-xs flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-              <span>Loading assigned subjects...</span>
+              <span>Loading assigned classes...</span>
             </div>
           ) : classes.length === 0 ? (
             <div className="p-8 rounded-2xl bg-zinc-900/40 border border-dashed border-white/[0.08] text-center space-y-2">
               <ShieldAlert className="w-8 h-8 text-amber-400 mx-auto" />
-              <h4 className="text-sm font-bold text-white">No Subjects Allocated</h4>
+              <h4 className="text-sm font-bold text-white">No Classes Allocated</h4>
               <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                No subjects are currently assigned to {currentFaculty?.full_name}.
+                No classes are currently assigned to {currentFaculty?.full_name}. Contact HOD for subject allocation.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {classes.map((cls) => (
                 <div
                   key={cls.allocation_id}
-                  className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] hover:border-indigo-500/40 transition-all group flex flex-col justify-between space-y-4 shadow-sm"
+                  onClick={() => handleSelectClass(cls)}
+                  className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] hover:border-indigo-500/50 hover:bg-zinc-900/80 transition-all duration-200 group flex flex-col justify-between space-y-4 shadow-sm cursor-pointer"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-white/[0.05] text-indigo-300 font-semibold border border-white/[0.08]">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 font-semibold border border-indigo-500/20">
                         {cls.subject_code}
                       </span>
-                      <span className="text-[11px] text-zinc-400 font-medium">
+                      <span className="text-[11px] text-zinc-400 font-medium bg-white/[0.04] px-2 py-0.5 rounded border border-white/[0.06]">
                         Sem {cls.semester} &bull; Sec {cls.section_name}
                       </span>
                     </div>
                     <h4 className="text-base font-semibold text-white group-hover:text-indigo-300 transition">
                       {cls.subject_name}
                     </h4>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      Academic Year: {cls.academic_year || "Current"}
+                    </p>
                   </div>
 
-                  <div className="pt-2 border-t border-white/[0.06]">
-                    <button
-                      onClick={() => handleSelectClass(cls)}
-                      className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-indigo-600 hover:text-white text-zinc-200 text-xs font-semibold transition cursor-pointer border border-white/[0.08] hover:border-indigo-500"
-                    >
+                  <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs">
+                    <span className="text-indigo-400 font-medium group-hover:text-indigo-300 flex items-center gap-1.5 transition">
                       <History className="w-3.5 h-3.5" />
                       <span>Open Attendance</span>
-                    </button>
+                    </span>
+                    <span className="text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-1 transition-transform">
+                      &rarr;
+                    </span>
                   </div>
                 </div>
               ))}
@@ -531,15 +562,23 @@ export default function FacultyView() {
         /* Selected Subject Portal (History + Take Attendance) */
         <div className="space-y-5">
           {/* Active Subject Header */}
-          <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
+          <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={handleReturnToSubjectList}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer mr-1"
+                  title="Back to all assigned classes"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>All Classes</span>
+                </button>
                 <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                   {selectedClass.subject_code}
                 </span>
                 <h3 className="text-base font-bold text-white">{selectedClass.subject_name}</h3>
               </div>
-              <p className="text-xs text-zinc-400 mt-1">
+              <p className="text-xs text-zinc-400 pl-1">
                 Semester {selectedClass.semester} &bull; Section {selectedClass.section_name}
               </p>
             </div>
@@ -584,14 +623,6 @@ export default function FacultyView() {
               >
                 <Camera className="w-3.5 h-3.5 text-indigo-400" />
                 <span>+ Take Attendance</span>
-              </button>
-
-              <button
-                onClick={handleReturnToSubjectList}
-                className="px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition cursor-pointer"
-                title="Back to subject list"
-              >
-                &larr; Switch Subject
               </button>
             </div>
           </div>
@@ -654,10 +685,13 @@ export default function FacultyView() {
                       return (
                         <button
                           key={p.dateStr}
+                          data-date={p.dateStr}
                           onClick={() => handleSelectDate(p.dateStr)}
-                          className={`flex-shrink-0 flex flex-col items-center justify-center w-15 py-2 px-1 rounded-xl transition cursor-pointer border relative ${
+                          className={`flex-shrink-0 flex flex-col items-center justify-center w-16 py-2 px-1.5 rounded-xl transition cursor-pointer border relative ${
                             isSelected
                               ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30 font-bold"
+                              : p.isToday
+                              ? "bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-200 border-indigo-500/40"
                               : p.hasData
                               ? "bg-zinc-800/90 hover:bg-zinc-800 text-zinc-200 border-indigo-500/40"
                               : "bg-zinc-950/40 hover:bg-zinc-900/60 text-zinc-400 border-white/[0.06]"
@@ -673,13 +707,25 @@ export default function FacultyView() {
                             />
                           )}
 
-                          <span className={`text-[10px] uppercase font-medium ${isSelected ? "text-indigo-100" : "text-zinc-500"}`}>
+                          <span
+                            className={`text-[10px] uppercase font-semibold ${
+                              isSelected ? "text-indigo-100" : p.isToday ? "text-indigo-400" : "text-zinc-500"
+                            }`}
+                          >
                             {p.dayName}
                           </span>
                           <span className="text-base font-mono font-bold leading-tight my-0.5">
                             {p.dayNum}
                           </span>
-                          <span className={`text-[10px] ${isSelected ? "text-indigo-100" : "text-zinc-400"}`}>
+                          <span
+                            className={`text-[10px] ${
+                              isSelected
+                                ? "text-indigo-100 font-semibold"
+                                : p.isToday
+                                ? "text-indigo-300 font-bold"
+                                : "text-zinc-400"
+                            }`}
+                          >
                             {p.isToday ? "Today" : p.monthName}
                           </span>
                         </button>
