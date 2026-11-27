@@ -54,41 +54,17 @@ export default function FacultyView() {
   );
 
   const [facultyMembers, setFacultyMembers] = useState<FacultyUser[]>([]);
-  const [selectedFacultyId, setSelectedFacultyId] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const urlFacId = params.get("faculty_id");
-      if (urlFacId) return urlFacId;
-    }
-    return "prof.sharma";
-  });
+  const [selectedFacultyId, setSelectedFacultyId] = useState<string>("prof.sharma");
   const [classes, setClasses] = useState<FacultyAllocation[]>([]);
   const [loadingClasses, setLoadingClasses] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Active Subject Selection
   const [selectedClass, setSelectedClass] = useState<FacultyAllocation | null>(null);
-  const [viewMode, setViewMode] = useState<"history" | "take_attendance">(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("mode") === "take_attendance") {
-        return "take_attendance";
-      }
-    }
-    return "history";
-  });
+  const [viewMode, setViewMode] = useState<"history" | "take_attendance">("history");
 
   // Date-wise Attendance History State
-  const [selectedDate, setSelectedDate] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const urlDate = params.get("date");
-      if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
-        return urlDate;
-      }
-    }
-    return "";
-  });
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const effectiveDate = selectedDate || (mounted ? getTodayStr() : "");
 
   const [sessionDates, setSessionDates] = useState<string[]>([]);
@@ -137,9 +113,17 @@ export default function FacultyView() {
       try {
         const facs = await fetchFacultyList("CUR");
         if (isMounted) {
+          const params = new URLSearchParams(window.location.search);
+          const urlDate = params.get("date");
+          if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+            setSelectedDate(urlDate);
+          }
+          if (params.get("mode") === "take_attendance") {
+            setViewMode("take_attendance");
+          }
+
           if (facs && facs.length > 0) {
             setFacultyMembers(facs);
-            const params = new URLSearchParams(window.location.search);
             const urlFacId = params.get("faculty_id");
             const targetFac = facs.find((f) => f.id === urlFacId) || facs[0];
             setSelectedFacultyId(targetFac.id);

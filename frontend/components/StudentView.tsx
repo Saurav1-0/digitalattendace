@@ -5,21 +5,9 @@ import { Search, AlertTriangle, CheckCircle, BookOpen, User, Loader2 } from "luc
 import { fetchStudentReport, StudentReport, getMediaUrl } from "../lib/api";
 
 export default function StudentView() {
-  const [regNumber, setRegNumber] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      return params.get("q") || params.get("reg") || "";
-    }
-    return "";
-  });
+  const [regNumber, setRegNumber] = useState<string>("");
   const [report, setReport] = useState<StudentReport | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      return Boolean(params.get("q") || params.get("reg"));
-    }
-    return false;
-  });
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async (regToSearch?: string) => {
@@ -46,10 +34,12 @@ export default function StudentView() {
   };
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    const timer = setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
       const urlQ = params.get("q") || params.get("reg");
       if (urlQ) {
+        setRegNumber(urlQ);
+        setLoading(true);
         fetchStudentReport(urlQ)
           .then((data) => setReport(data))
           .catch((err) => {
@@ -58,7 +48,8 @@ export default function StudentView() {
           })
           .finally(() => setLoading(false));
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   return (

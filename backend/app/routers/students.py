@@ -245,19 +245,22 @@ def add_student_face_portrait(
     if not student:
         raise HTTPException(status_code=404, detail="Student not found.")
 
-    # 1. Save uploaded file to local cache and Firebase
-    full_path, stored_ref = storage_service.save_enrollment_photo(student_id, file)
+    # 1. Save uploaded file to local cache first (defer cloud upload until face is verified)
+    full_path, unique_name = storage_service.save_enrollment_photo_locally(student_id, file)
 
     # 2. Extract embedding using YuNet + SFace
     try:
         embedding = vision_service.extract_enrollment_embedding(full_path)
     except ValueError as e:
-        # If no face or multiple faces detected, delete invalid file and return error
+        # If no face or invalid face detected, delete local temp file and return error
         if full_path.exists():
             full_path.unlink()
         raise HTTPException(status_code=400, detail=str(e))
 
-    # 3. Save embedding and photo URL in database
+    # 3. Upload to Firebase Cloud Storage now that face is validated
+    stored_ref = storage_service.upload_enrollment_photo(full_path, student_id, unique_name)
+
+    # 4. Save embedding and photo URL in database
     db_emb = models.StudentFaceEmbedding(
         student_id=student_id,
         photo_path=stored_ref,
@@ -323,8 +326,8 @@ def replace_student_face(
     old_photo_ref = emb.photo_path
     student_id = emb.student_id
 
-    # 1. Save new uploaded file to local cache and Firebase
-    full_path, new_stored_ref = storage_service.save_enrollment_photo(student_id, file)
+    # 1. Save new uploaded file to local cache first
+    full_path, unique_name = storage_service.save_enrollment_photo_locally(student_id, file)
 
     # 2. Extract embedding using YuNet + SFace
     try:
@@ -334,7 +337,10 @@ def replace_student_face(
             full_path.unlink()
         raise HTTPException(status_code=400, detail=str(e))
 
-    # 3. Update database record
+    # 3. Upload new photo to Firebase now that face is validated
+    new_stored_ref = storage_service.upload_enrollment_photo(full_path, student_id, unique_name)
+
+    # 4. Update database record
     emb.photo_path = new_stored_ref
     emb.embedding = new_embedding
     emb.model_version = "sface_2021dec"

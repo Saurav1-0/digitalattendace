@@ -45,10 +45,11 @@ class StorageService:
             return None
 
     @staticmethod
-    def save_enrollment_photo(student_id: str, file: UploadFile) -> Tuple[Path, str]:
+    def save_enrollment_photo_locally(student_id: str, file: UploadFile) -> Tuple[Path, str]:
         """
-        Saves student face portrait to local disk cache and uploads to Firebase.
-        Returns: (local_full_path, public_cloud_or_rel_url)
+        Saves student face portrait to local disk cache only.
+        Cloud upload is deferred until face detection and embedding extraction succeed.
+        Returns: (local_full_path, unique_filename)
         """
         student_dir = settings.ENROLLMENT_DIR / str(student_id)
         student_dir.mkdir(parents=True, exist_ok=True)
@@ -60,11 +61,24 @@ class StorageService:
         with open(destination, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        # Upload to Firebase
+        return destination, unique_name
+
+    @staticmethod
+    def upload_enrollment_photo(destination: Path, student_id: str, unique_name: str) -> str:
+        """Uploads validated local face photo to Firebase Cloud Storage."""
         cloud_path = f"enrollments/{student_id}/{unique_name}"
         cloud_url = StorageService.upload_to_firebase(destination, cloud_path)
         stored_ref = cloud_url or str(destination.relative_to(settings.STORAGE_DIR)).replace("\\", "/")
+        return stored_ref
 
+    @staticmethod
+    def save_enrollment_photo(student_id: str, file: UploadFile) -> Tuple[Path, str]:
+        """
+        Saves student face portrait to local disk cache and uploads to Firebase.
+        Returns: (local_full_path, public_cloud_or_rel_url)
+        """
+        destination, unique_name = StorageService.save_enrollment_photo_locally(student_id, file)
+        stored_ref = StorageService.upload_enrollment_photo(destination, student_id, unique_name)
         return destination, stored_ref
 
     @staticmethod

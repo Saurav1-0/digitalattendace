@@ -18,28 +18,59 @@ class VisionService:
         )
 
     def extract_enrollment_embedding(self, image_path: Path) -> List[float]:
-        """Validates that exactly 1 face is present and extracts a 128D embedding."""
+        """
+        Validates that a face is present and extracts a 128D embedding.
+        Auto-normalizes image resolution (up to 1600px) and checks orientation.
+        """
         image = cv2.imread(str(image_path))
         if image is None:
             raise ValueError(f"Could not load image: {image_path}")
 
-        height, width = image.shape[:2]
-        detector = cv2.FaceDetectorYN.create(
-            self.detector_model_path,
-            "",
-            (width, height),
-            0.8,
-            0.3,
-            5000
-        )
+        def detect_on_img(img):
+            h, w = img.shape[:2]
+            max_dim = 1600
+            if max(h, w) > max_dim:
+                scale = max_dim / max(h, w)
+                scaled = cv2.resize(img, (int(w * scale), int(h * scale)))
+            else:
+                scaled = img
+            sh, sw = scaled.shape[:2]
+            detector = cv2.FaceDetectorYN.create(
+                self.detector_model_path,
+                "",
+                (sw, sh),
+                0.55,
+                0.3,
+                5000
+            )
+            _, f_list = detector.detect(scaled)
+            return scaled, f_list
 
-        _, faces = detector.detect(image)
+        scaled_img, faces = detect_on_img(image)
+
+        # If no face detected, try 90-degree rotations (in case of phone camera EXIF orientation)
+        if faces is None or len(faces) == 0:
+            for rot in [cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_180]:
+                rot_img = cv2.rotate(image, rot)
+                rot_scaled, rot_faces = detect_on_img(rot_img)
+                if rot_faces is not None and len(rot_faces) > 0:
+                    scaled_img, faces = rot_scaled, rot_faces
+                    break
+
         if faces is None or len(faces) == 0:
             raise ValueError("No face detected in the portrait. Please upload a clear front-facing image.")
-        if len(faces) > 1:
-            raise ValueError(f"Multiple faces ({len(faces)}) detected. Reference image must have exactly 1 person.")
 
-        aligned_face = self.recognizer.alignCrop(image, faces[0])
+        # If multiple faces detected, check if there is a dominant primary face
+        if len(faces) > 1:
+            sorted_faces = sorted(faces, key=lambda f: f[2] * f[3], reverse=True)
+            primary_area = sorted_faces[0][2] * sorted_faces[0][3]
+            secondary_area = sorted_faces[1][2] * sorted_faces[1][3]
+            if primary_area >= 2.5 * secondary_area:
+                faces = [sorted_faces[0]]
+            else:
+                raise ValueError(f"Multiple people ({len(faces)}) detected in portrait. Please upload a photo with only 1 person.")
+
+        aligned_face = self.recognizer.alignCrop(scaled_img, faces[0])
         embedding = self.recognizer.feature(aligned_face).flatten()
         return embedding.tolist()
 

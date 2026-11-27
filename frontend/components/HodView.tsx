@@ -69,17 +69,19 @@ type EditModalState =
   | { type: null; data: null };
 
 export default function HodView() {
-  const [activeTab, setActiveTab] = useState<HodTab>(() => {
-    if (typeof window !== "undefined") {
+  const [activeTab, setActiveTab] = useState<HodTab>("departments");
+  const collegeId = "CUR";
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
       const urlTab = params.get("tab") as HodTab | null;
       if (urlTab && ["departments", "classes", "subjects", "faculty", "students"].includes(urlTab)) {
-        return urlTab;
+        setActiveTab(urlTab);
       }
-    }
-    return "departments";
-  });
-  const collegeId = "CUR";
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleTabChange = (tab: HodTab) => {
     setActiveTab(tab);
