@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 .env
+.test
 
 # Database & Storage
 *.db
