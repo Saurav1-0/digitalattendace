@@ -185,8 +185,11 @@ export async function fetchColleges(): Promise<College[]> {
   return res.json();
 }
 
-export async function fetchClassSections(collegeId: string): Promise<ClassSection[]> {
-  const res = await fetch(`${API_BASE}/academic/class-sections?college_id=${collegeId}`);
+export async function fetchClassSections(collegeId?: string): Promise<ClassSection[]> {
+  const url = collegeId
+    ? `${API_BASE}/academic/class-sections?college_id=${encodeURIComponent(collegeId)}`
+    : `${API_BASE}/academic/class-sections`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch class sections");
   return res.json();
 }
@@ -311,14 +314,20 @@ export async function addStudentFacePortrait(studentId: string, file: File) {
   return res.json();
 }
 
-export async function fetchDepartments(collegeId: string = "CUR"): Promise<Department[]> {
-  const res = await fetch(`${API_BASE}/academic/departments?college_id=${collegeId}`);
+export async function fetchDepartments(collegeId?: string): Promise<Department[]> {
+  const url = collegeId
+    ? `${API_BASE}/academic/departments?college_id=${encodeURIComponent(collegeId)}`
+    : `${API_BASE}/academic/departments`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch departments");
   return res.json();
 }
 
-export async function fetchSubjects(collegeId: string = "CUR"): Promise<Subject[]> {
-  const res = await fetch(`${API_BASE}/academic/subjects?college_id=${collegeId}`);
+export async function fetchSubjects(collegeId?: string): Promise<Subject[]> {
+  const url = collegeId
+    ? `${API_BASE}/academic/subjects?college_id=${encodeURIComponent(collegeId)}`
+    : `${API_BASE}/academic/subjects`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch subjects");
   return res.json();
 }
@@ -343,8 +352,11 @@ export async function createSubject(data: {
   return res.json();
 }
 
-export async function fetchFacultyList(collegeId: string = "CUR"): Promise<FacultyUser[]> {
-  const res = await fetch(`${API_BASE}/academic/faculty?college_id=${collegeId}`);
+export async function fetchFacultyList(collegeId?: string): Promise<FacultyUser[]> {
+  const url = collegeId
+    ? `${API_BASE}/academic/faculty?college_id=${encodeURIComponent(collegeId)}`
+    : `${API_BASE}/academic/faculty`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch faculty list");
   return res.json();
 }
@@ -359,7 +371,7 @@ export async function createFacultyMember(data: {
   const res = await fetch(`${API_BASE}/academic/faculty`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
+    body: JSON.stringify(data),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Failed to create faculty member" }));
@@ -385,8 +397,11 @@ export async function createFacultyAllocation(data: {
   return res.json();
 }
 
-export async function fetchAllAllocations(): Promise<FacultyAllocation[]> {
-  const res = await fetch(`${API_BASE}/academic/allocations`);
+export async function fetchAllAllocations(collegeId?: string): Promise<FacultyAllocation[]> {
+  const url = collegeId
+    ? `${API_BASE}/academic/allocations?college_id=${encodeURIComponent(collegeId)}`
+    : `${API_BASE}/academic/allocations`;
+  const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to fetch allocations");
   return res.json();
 }
@@ -400,7 +415,7 @@ export async function createDepartment(data: {
   const res = await fetch(`${API_BASE}/academic/departments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
+    body: JSON.stringify(data),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Failed to create department" }));
@@ -447,7 +462,7 @@ export async function createClassSection(data: {
   const res = await fetch(`${API_BASE}/academic/class-sections`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ college_id: data.college_id || "CUR", ...data }),
+    body: JSON.stringify(data),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Failed to create class section" }));
@@ -570,11 +585,12 @@ export async function deleteAllocation(allocationId: string): Promise<{ message:
 
 // --- Student CRUD Updates ---
 export async function fetchAllStudents(
-  collegeId: string = "CUR",
+  collegeId?: string,
   classSectionId?: string,
   searchQuery?: string
 ): Promise<StudentInRoster[]> {
-  const params = new URLSearchParams({ college_id: collegeId });
+  const params = new URLSearchParams();
+  if (collegeId) params.append("college_id", collegeId);
   if (classSectionId) params.append("class_section_id", classSectionId);
   if (searchQuery) params.append("q", searchQuery);
 

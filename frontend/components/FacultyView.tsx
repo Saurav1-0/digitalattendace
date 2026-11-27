@@ -32,6 +32,7 @@ import {
   confirmAttendanceSession,
   fetchSessionDates,
   fetchSessionHistory,
+  fetchColleges,
   FacultyUser,
 } from "../lib/api";
 import AttendanceReviewModal from "./AttendanceReviewModal";
@@ -111,7 +112,9 @@ export default function FacultyView() {
     let isMounted = true;
     async function loadFaculty() {
       try {
-        const facs = await fetchFacultyList("CUR");
+        const cols = await fetchColleges().catch(() => []);
+        const activeCid = cols.length > 0 ? (cols[0].code || cols[0].id) : undefined;
+        const facs = await fetchFacultyList(activeCid);
         if (isMounted) {
           const params = new URLSearchParams(window.location.search);
           const urlDate = params.get("date");

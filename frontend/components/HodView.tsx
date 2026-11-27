@@ -50,6 +50,8 @@ import {
   deleteStudentFace,
   replaceStudentFace,
   getMediaUrl,
+  fetchColleges,
+  College,
   Department,
   ClassSection,
   Subject,
@@ -70,7 +72,8 @@ type EditModalState =
 
 export default function HodView() {
   const [activeTab, setActiveTab] = useState<HodTab>("departments");
-  const collegeId = "CUR";
+  const [colleges, setColleges] = useState<College[]>([]);
+  const [collegeId, setCollegeId] = useState<string>("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -176,14 +179,15 @@ export default function HodView() {
   // Initial Data Load
   const reloadAll = async () => {
     setLoading(true);
+    const targetCid = collegeId || undefined;
     try {
       const [depts, secs, subs, facs, allocs, stds] = await Promise.all([
-        fetchDepartments(collegeId).catch(() => []),
-        fetchClassSections(collegeId).catch(() => []),
-        fetchSubjects(collegeId).catch(() => []),
-        fetchFacultyList(collegeId).catch(() => []),
-        fetchAllAllocations().catch(() => []),
-        fetchAllStudents(collegeId).catch(() => []),
+        fetchDepartments(targetCid).catch(() => []),
+        fetchClassSections(targetCid).catch(() => []),
+        fetchSubjects(targetCid).catch(() => []),
+        fetchFacultyList(targetCid).catch(() => []),
+        fetchAllAllocations(targetCid).catch(() => []),
+        fetchAllStudents(targetCid).catch(() => []),
       ]);
 
       setDepartments(depts);
@@ -223,13 +227,19 @@ export default function HodView() {
     async function initData() {
       setLoading(true);
       try {
+        const cols = await fetchColleges().catch(() => []);
+        if (!isMounted) return;
+        setColleges(cols);
+        const activeCid = cols.length > 0 ? (cols[0].code || cols[0].id) : "";
+        setCollegeId(activeCid);
+
         const [depts, secs, subs, facs, allocs, stds] = await Promise.all([
-          fetchDepartments(collegeId).catch(() => []),
-          fetchClassSections(collegeId).catch(() => []),
-          fetchSubjects(collegeId).catch(() => []),
-          fetchFacultyList(collegeId).catch(() => []),
-          fetchAllAllocations().catch(() => []),
-          fetchAllStudents(collegeId).catch(() => []),
+          fetchDepartments(activeCid || undefined).catch(() => []),
+          fetchClassSections(activeCid || undefined).catch(() => []),
+          fetchSubjects(activeCid || undefined).catch(() => []),
+          fetchFacultyList(activeCid || undefined).catch(() => []),
+          fetchAllAllocations(activeCid || undefined).catch(() => []),
+          fetchAllStudents(activeCid || undefined).catch(() => []),
         ]);
 
         if (!isMounted) return;
@@ -282,6 +292,7 @@ export default function HodView() {
     }
     try {
       await createDepartment({
+        college_id: collegeId,
         code: newDeptCode.trim().toUpperCase(),
         name: newDeptName.trim(),
       });
@@ -329,6 +340,7 @@ export default function HodView() {
     e.preventDefault();
     try {
       await createClassSection({
+        college_id: collegeId,
         department_id: Number(newClassDeptId),
         semester: Number(newClassSem),
         section_name: newClassSectionName.trim().toUpperCase(),
@@ -441,6 +453,7 @@ export default function HodView() {
     }
     try {
       await createFacultyMember({
+        college_id: collegeId,
         full_name: newFacName.trim(),
         email: newFacEmail.trim().toLowerCase(),
         role: newFacRole,
@@ -715,15 +728,23 @@ export default function HodView() {
           </div>
         </div>
 
-        {/* Global Refresh Button */}
-        <button
-          onClick={reloadAll}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold border border-white/[0.08] transition cursor-pointer self-start md:self-auto disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
-        </button>
+        {/* Top Header Actions */}
+        <div className="flex items-center gap-2 self-start md:self-auto">
+          {colleges.length > 0 && (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-semibold">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>{colleges.find((c) => c.id === collegeId || c.code === collegeId)?.name || colleges[0].name}</span>
+            </div>
+          )}
+          <button
+            onClick={reloadAll}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs Navigation */}

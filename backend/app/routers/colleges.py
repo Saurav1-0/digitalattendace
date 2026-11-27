@@ -7,12 +7,14 @@ from .. import models, schemas
 router = APIRouter(prefix="/academic", tags=["Colleges & Academic Structure"])
 
 def resolve_college_id(db: Session, identifier: str) -> str:
-    if not identifier:
-        return identifier
-    col = db.query(models.College).filter(
-        (models.College.id == identifier) | (models.College.code == identifier)
-    ).first()
-    return col.id if col else identifier
+    if identifier:
+        col = db.query(models.College).filter(
+            (models.College.id == identifier) | (models.College.code == identifier)
+        ).first()
+        if col:
+            return col.id
+    first_col = db.query(models.College).first()
+    return first_col.id if first_col else identifier
 
 # --- Colleges ---
 @router.post("/colleges", response_model=schemas.CollegeResponse)
@@ -52,7 +54,7 @@ def create_department(dept: schemas.DepartmentCreate, db: Session = Depends(get_
     return db_dept
 
 @router.get("/departments", response_model=List[schemas.DepartmentResponse])
-def list_departments(college_id: str = "CUR", db: Session = Depends(get_db)):
+def list_departments(college_id: Optional[str] = None, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, college_id)
     return db.query(models.Department).filter(models.Department.college_id == resolved_cid).all()
 
@@ -99,7 +101,7 @@ def create_class_section(sec: schemas.ClassSectionCreate, db: Session = Depends(
     return db_sec
 
 @router.get("/class-sections", response_model=List[schemas.ClassSectionResponse])
-def list_class_sections(college_id: str = "CUR", db: Session = Depends(get_db)):
+def list_class_sections(college_id: Optional[str] = None, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, college_id)
     return db.query(models.ClassSection).filter(
         models.ClassSection.college_id == resolved_cid,
@@ -158,7 +160,7 @@ def create_subject(subj: schemas.SubjectCreate, db: Session = Depends(get_db)):
     return db_subj
 
 @router.get("/subjects", response_model=List[schemas.SubjectResponse])
-def list_subjects(college_id: str = "CUR", db: Session = Depends(get_db)):
+def list_subjects(college_id: Optional[str] = None, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, college_id)
     return db.query(models.Subject).filter(models.Subject.college_id == resolved_cid).all()
 
@@ -192,7 +194,7 @@ def delete_subject(subject_id: int, db: Session = Depends(get_db)):
 
 # --- Faculty Users List ---
 @router.get("/faculty")
-def list_faculty_members(college_id: str = "CUR", db: Session = Depends(get_db)):
+def list_faculty_members(college_id: Optional[str] = None, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, college_id)
     faculty_users = db.query(models.User).filter(
         models.User.college_id == resolved_cid,
@@ -288,7 +290,7 @@ def allocate_faculty(alloc: schemas.FacultyAllocationCreate, db: Session = Depen
     return db_alloc
 
 @router.get("/allocations")
-def list_all_allocations(college_id: str = "CUR", db: Session = Depends(get_db)):
+def list_all_allocations(college_id: Optional[str] = None, db: Session = Depends(get_db)):
     resolved_cid = resolve_college_id(db, college_id)
     allocations = (
         db.query(models.FacultyAllocation)
@@ -327,7 +329,7 @@ def delete_allocation(allocation_id: str, db: Session = Depends(get_db)):
     return {"message": "Allocation removed successfully."}
 
 @router.get("/allocations/faculty/{faculty_id}")
-def get_faculty_active_classes(faculty_id: str, college_id: str = "CUR", db: Session = Depends(get_db)):
+def get_faculty_active_classes(faculty_id: str, college_id: Optional[str] = None, db: Session = Depends(get_db)):
     """Used by Faculty UI to display active assigned classes."""
     resolved_cid = resolve_college_id(db, college_id)
     query = (

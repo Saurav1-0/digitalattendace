@@ -8,12 +8,14 @@ from .. import models, schemas
 router = APIRouter(prefix="/reports", tags=["Reports & Analytics"])
 
 def resolve_college_id(db: Session, identifier: str) -> str:
-    if not identifier:
-        return identifier
-    col = db.query(models.College).filter(
-        (models.College.id == identifier) | (models.College.code == identifier)
-    ).first()
-    return col.id if col else identifier
+    if identifier:
+        col = db.query(models.College).filter(
+            (models.College.id == identifier) | (models.College.code == identifier)
+        ).first()
+        if col:
+            return col.id
+    first_col = db.query(models.College).first()
+    return first_col.id if first_col else identifier
 
 @router.get("/class-section/{class_section_id}/subject/{subject_id}", response_model=schemas.ClassSubjectReportResponse)
 def get_class_subject_attendance(
