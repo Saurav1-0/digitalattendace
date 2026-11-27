@@ -8,9 +8,9 @@ export default function StudentView() {
   const [regNumber, setRegNumber] = useState<string>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      return params.get("q") || params.get("reg") || "23105129044";
+      return params.get("q") || params.get("reg") || "";
     }
-    return "23105129044";
+    return "";
   });
   const [report, setReport] = useState<StudentReport | null>(null);
   const [loading, setLoading] = useState<boolean>(() => {
@@ -21,14 +21,6 @@ export default function StudentView() {
     return false;
   });
   const [error, setError] = useState<string | null>(null);
-
-  const sampleStudents = [
-    { reg: "23105129044", name: "Student 23105129044" },
-    { reg: "23105129059", name: "Student 23105129059" },
-    { reg: "23105129089", name: "Student 23105129089" },
-    { reg: "23105129023", name: "Student 23105129023" },
-    { reg: "alok", name: "Alok Kumar" },
-  ];
 
   const handleSearch = async (regToSearch?: string) => {
     const target = regToSearch || regNumber.trim();
@@ -103,23 +95,6 @@ export default function StudentView() {
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Search</span>}
           </button>
-        </div>
-
-        {/* Quick Click Badges */}
-        <div className="flex items-center gap-2 flex-wrap pt-0.5">
-          <span className="text-[11px] text-zinc-500">Quick Test:</span>
-          {sampleStudents.map((s) => (
-            <button
-              key={s.reg}
-              onClick={() => {
-                setRegNumber(s.reg);
-                handleSearch(s.reg);
-              }}
-              className="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 font-mono transition border border-white/[0.06] cursor-pointer"
-            >
-              {s.reg} ({s.name.split(" ")[0]})
-            </button>
-          ))}
         </div>
       </div>
 

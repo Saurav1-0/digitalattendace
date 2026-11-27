@@ -1,72 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BarChart3, Users, Download } from "lucide-react";
+import { BarChart3, Users, Download, Loader2 } from "lucide-react";
 import { fetchClassSubjectReport, ClassSubjectReport, API_BASE } from "../lib/api";
 
 export default function ReportsView() {
-  const [report, setReport] = useState<ClassSubjectReport>({
-    class_section_id: "sem4_cse_a",
-    subject_code: "CS401",
-    subject_name: "Operating Systems",
-    total_sessions: 3,
-    students: [
-      {
-        student_id: "1",
-        roll_number: "23105129044",
-        registration_number: "23105129044",
-        full_name: "Student 23105129044",
-        classes_attended: 2,
-        total_classes_conducted: 3,
-        attendance_percentage: 66.67,
-      },
-      {
-        student_id: "2",
-        roll_number: "23105129059",
-        registration_number: "23105129059",
-        full_name: "Student 23105129059",
-        classes_attended: 2,
-        total_classes_conducted: 3,
-        attendance_percentage: 66.67,
-      },
-      {
-        student_id: "3",
-        roll_number: "23105129089",
-        registration_number: "23105129089",
-        full_name: "Student 23105129089",
-        classes_attended: 2,
-        total_classes_conducted: 3,
-        attendance_percentage: 66.67,
-      },
-      {
-        student_id: "4",
-        roll_number: "23105129023",
-        registration_number: "23105129023",
-        full_name: "Student 23105129023",
-        classes_attended: 0,
-        total_classes_conducted: 3,
-        attendance_percentage: 0.0,
-      },
-      {
-        student_id: "5",
-        roll_number: "23105129060",
-        registration_number: "23105129060",
-        full_name: "Student 23105129060",
-        classes_attended: 0,
-        total_classes_conducted: 3,
-        attendance_percentage: 0.0,
-      },
-      {
-        student_id: "6",
-        roll_number: "alok",
-        registration_number: "alok",
-        full_name: "Alok Kumar",
-        classes_attended: 0,
-        total_classes_conducted: 3,
-        attendance_percentage: 0.0,
-      },
-    ],
-  });
+  const [report, setReport] = useState<ClassSubjectReport | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -88,7 +28,9 @@ export default function ReportsView() {
           }
         }
       } catch {
-        // Fallback default is already set
+        // Empty state
+      } finally {
+        if (isMounted) setLoading(false);
       }
     }
     init();
@@ -97,7 +39,26 @@ export default function ReportsView() {
     };
   }, []);
 
-  const students = report?.students || [];
+  if (loading) {
+    return (
+      <div className="p-16 text-center text-zinc-400 text-xs flex items-center justify-center gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+        <span>Loading attendance ledger...</span>
+      </div>
+    );
+  }
+
+  if (!report) {
+    return (
+      <div className="p-12 text-center text-zinc-400 text-xs bg-zinc-900/40 rounded-2xl border border-white/[0.08] space-y-2 max-w-xl mx-auto my-8">
+        <BarChart3 className="w-8 h-8 text-zinc-500 mx-auto" />
+        <h3 className="text-sm font-semibold text-white">No Class Reports Available</h3>
+        <p className="text-zinc-500">Record attendance sessions in the Faculty Portal to generate section ledgers.</p>
+      </div>
+    );
+  }
+
+  const students = report.students || [];
   const totalStudents = students.length;
   const eligibleCount = students.filter((s) => s.attendance_percentage >= 75).length;
   const shortageCount = totalStudents - eligibleCount;
@@ -116,14 +77,12 @@ export default function ReportsView() {
               <BarChart3 className="w-4 h-4 text-sky-400" />
               <span>Section Attendance Ledger</span>
             </h2>
-            {report && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium font-mono">
-                {report.subject_code} &bull; {report.subject_name}
-              </span>
-            )}
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium font-mono">
+              {report.subject_code} &bull; {report.subject_name}
+            </span>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Class Section: Sem 4 CSE-A &bull; Includes theory and laboratory sessions
+            Class Section: {report.class_section_id}
           </p>
         </div>
 

@@ -136,11 +136,23 @@ export default function FacultyView() {
     async function loadFaculty() {
       try {
         const facs = await fetchFacultyList("CUR");
-        if (isMounted && facs.length > 0) {
-          setFacultyMembers(facs);
+        if (isMounted) {
+          if (facs && facs.length > 0) {
+            setFacultyMembers(facs);
+            const params = new URLSearchParams(window.location.search);
+            const urlFacId = params.get("faculty_id");
+            const targetFac = facs.find((f) => f.id === urlFacId) || facs[0];
+            setSelectedFacultyId(targetFac.id);
+          } else {
+            setFacultyMembers([]);
+            setSelectedFacultyId("");
+          }
         }
       } catch {
-        // Fallback
+        if (isMounted) {
+          setFacultyMembers([]);
+          setSelectedFacultyId("");
+        }
       }
     }
     loadFaculty();
@@ -421,17 +433,21 @@ export default function FacultyView() {
 
         {/* Faculty Switcher */}
         <div className="flex items-center gap-2">
-          <select
-            value={selectedFacultyId}
-            onChange={(e) => handleSwitchFaculty(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/[0.08] text-white font-medium text-xs focus:outline-none focus:border-indigo-500 cursor-pointer"
-          >
-            {facultyMembers.map((fac) => (
-              <option key={fac.id} value={fac.id}>
-                {fac.full_name} ({fac.email})
-              </option>
-            ))}
-          </select>
+          {facultyMembers.length === 0 ? (
+            <span className="text-xs text-zinc-500 font-medium">No faculty registered</span>
+          ) : (
+            <select
+              value={selectedFacultyId}
+              onChange={(e) => handleSwitchFaculty(e.target.value)}
+              className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/[0.08] text-white font-medium text-xs focus:outline-none focus:border-indigo-500 cursor-pointer"
+            >
+              {facultyMembers.map((fac) => (
+                <option key={fac.id} value={fac.id}>
+                  {fac.full_name} ({fac.email})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
