@@ -89,5 +89,56 @@ class StorageService:
 
         return destination, stored_ref
 
+    @staticmethod
+    def delete_photo(stored_ref: str) -> bool:
+        """
+        Deletes a photo from Firebase Cloud Storage and local disk.
+        stored_ref can be:
+        1. Full cloud URL: https://storage.googleapis.com/<bucket>/enrollments/...
+        2. Relative path: enrollments/... or sessions/...
+        """
+        if not stored_ref:
+            return False
+
+        # 1. Delete from Firebase if bucket is active
+        if firebase_bucket:
+            try:
+                cloud_blob_path = None
+                if "storage.googleapis.com" in stored_ref:
+                    # extract path after bucket name
+                    parts = stored_ref.split(f"{firebase_bucket.name}/")
+                    if len(parts) > 1:
+                        cloud_blob_path = parts[1]
+                elif stored_ref.startswith("enrollments/") or stored_ref.startswith("sessions/"):
+                    cloud_blob_path = stored_ref
+
+                if cloud_blob_path:
+                    blob = firebase_bucket.blob(cloud_blob_path)
+                    if blob.exists():
+                        blob.delete()
+                        print(f"[Firebase Storage] Deleted cloud blob: {cloud_blob_path}")
+            except Exception as e:
+                print(f"[Firebase Storage Error] Failed to delete blob: {e}")
+
+        # 2. Delete from local storage if exists
+        try:
+            rel_path = None
+            if stored_ref.startswith("enrollments/") or stored_ref.startswith("sessions/"):
+                rel_path = stored_ref
+            elif "enrollments/" in stored_ref:
+                rel_path = "enrollments/" + stored_ref.split("enrollments/")[1]
+            elif "sessions/" in stored_ref:
+                rel_path = "sessions/" + stored_ref.split("sessions/")[1]
+
+            if rel_path:
+                local_file = settings.STORAGE_DIR / rel_path
+                if local_file.is_file():
+                    local_file.unlink()
+                    print(f"[Local Storage] Deleted local file: {local_file}")
+        except Exception as e:
+            print(f"[Local Storage Error] Failed to delete local file: {e}")
+
+        return True
+
 
 storage_service = StorageService()

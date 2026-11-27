@@ -4,6 +4,19 @@ export const API_BASE =
     ? `${window.location.protocol}//${window.location.hostname}:8000/api`
     : "http://127.0.0.1:8000/api");
 
+export function getMediaUrl(path?: string | null): string {
+  if (!path) return "";
+  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("blob:") || path.startsWith("data:")) {
+    return path;
+  }
+  const backend = API_BASE.replace(/\/api\/?$/, "");
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  if (cleanPath.startsWith("/static/")) {
+    return `${backend}${cleanPath}`;
+  }
+  return `${backend}/static${cleanPath}`;
+}
+
 export interface College {
   id: string;
   code: string;
@@ -68,6 +81,7 @@ export interface StudentInRoster {
   section_name?: string;
   has_registered_faces: boolean;
   face_count: number;
+  photo_url?: string | null;
 }
 
 export interface SessionCheckResult {
@@ -160,6 +174,7 @@ export interface StudentReport {
   full_name: string;
   subjects: StudentSubjectSummary[];
   overall_percentage: number;
+  photo_url?: string | null;
 }
 
 // ----------------- API Methods -----------------
@@ -616,6 +631,23 @@ export async function deleteStudentFace(embeddingId: string): Promise<{ message:
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: "Failed to delete face portrait" }));
     throw new Error(err.detail || "Failed to delete face portrait");
+  }
+  return res.json();
+}
+
+export async function replaceStudentFace(
+  embeddingId: string,
+  file: File
+): Promise<{ message: string; embedding_id: string; photo_path: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_BASE}/students/faces/${embeddingId}`, {
+    method: "PUT",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to replace face portrait" }));
+    throw new Error(err.detail || "Failed to replace face portrait");
   }
   return res.json();
 }

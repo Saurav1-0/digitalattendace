@@ -182,5 +182,6 @@ def get_student_attendance_summary(
         registration_number=student.registration_number,
         full_name=student.full_name,
         subjects=subject_summaries,
-        overall_percentage=overall_pct
+        overall_percentage=overall_pct,
+        photo_url=student.embeddings[0].photo_path if student.embeddings else None
     )

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Search, AlertTriangle, CheckCircle, BookOpen, User, Loader2 } from "lucide-react";
-import { fetchStudentReport, StudentReport } from "../lib/api";
+import { fetchStudentReport, StudentReport, getMediaUrl } from "../lib/api";
 
 export default function StudentView() {
   const [regNumber, setRegNumber] = useState<string>(() => {
@@ -111,20 +111,33 @@ export default function StudentView() {
         <div className="space-y-5 animate-in fade-in duration-200">
           {/* Overview Profile Card */}
           <div className="p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-lg font-bold text-white">{report.full_name}</h3>
-                {report.roll_number && (
-                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
-                    Roll: {report.roll_number}
-                  </span>
+            <div className="flex items-center gap-4">
+              {report.photo_url ? (
+                <img
+                  src={getMediaUrl(report.photo_url)}
+                  alt={report.full_name}
+                  className="w-14 h-14 rounded-2xl object-cover border border-white/10 shadow-lg"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 font-bold text-lg">
+                  {report.full_name.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-lg font-bold text-white">{report.full_name}</h3>
+                  {report.roll_number && (
+                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
+                      Roll: {report.roll_number}
+                    </span>
+                  )}
+                </div>
+                {report.registration_number && (
+                  <p className="text-xs text-zinc-400">
+                    Registration ID: <span className="font-mono text-zinc-300">{report.registration_number}</span>
+                  </p>
                 )}
               </div>
-              {report.registration_number && (
-                <p className="text-xs text-zinc-400">
-                  Registration ID: <span className="font-mono text-zinc-300">{report.registration_number}</span>
-                </p>
-              )}
             </div>
 
             {/* Overall Attendance Meter */}

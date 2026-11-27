@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Building2,
   Layers,
@@ -18,6 +18,8 @@ import {
   X,
   Loader2,
   RefreshCw,
+  Eye,
+  UploadCloud,
 } from "lucide-react";
 import {
   fetchDepartments,
@@ -46,6 +48,8 @@ import {
   addStudentFacePortrait,
   fetchStudentFaces,
   deleteStudentFace,
+  replaceStudentFace,
+  getMediaUrl,
   Department,
   ClassSection,
   Subject,
@@ -114,7 +118,13 @@ export default function HodView() {
   const [viewFacesStudent, setViewFacesStudent] = useState<StudentInRoster | null>(null);
   const [studentFaceList, setStudentFaceList] = useState<{ id: string; photo_path: string; created_at: string }[]>([]);
   const [faceUploadFile, setFaceUploadFile] = useState<File | null>(null);
+  const faceUploadPreviewUrl = useMemo(() => {
+    if (!faceUploadFile) return null;
+    return URL.createObjectURL(faceUploadFile);
+  }, [faceUploadFile]);
   const [uploadingFace, setUploadingFace] = useState(false);
+  const [replacingFaceId, setReplacingFaceId] = useState<string | null>(null);
+  const [previewImageModal, setPreviewImageModal] = useState<{ url: string; title: string; subtitle?: string; id?: string } | null>(null);
 
   // --- Department Form States ---
   const [newDeptCode, setNewDeptCode] = useState("");
@@ -613,18 +623,42 @@ export default function HodView() {
   };
 
   const handleDeleteFace = async (embeddingId: string) => {
-    if (!window.confirm("Remove this reference photo?")) return;
+    if (!window.confirm("Remove this reference photo? It will be deleted from storage and biometrics.")) return;
     try {
       await deleteStudentFace(embeddingId);
-      setSuccess("Reference portrait removed.");
+      setSuccess("Reference portrait removed successfully.");
       if (viewFacesStudent) {
         const updatedFaces = await fetchStudentFaces(viewFacesStudent.student_id);
         setStudentFaceList(updatedFaces);
         const updatedStds = await fetchAllStudents(collegeId);
         setStudents(updatedStds);
       }
+      if (previewImageModal && previewImageModal.id === embeddingId) {
+        setPreviewImageModal(null);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to remove face portrait.");
+    }
+  };
+
+  const handleReplaceFace = async (embeddingId: string, file: File) => {
+    setReplacingFaceId(embeddingId);
+    try {
+      await replaceStudentFace(embeddingId, file);
+      setSuccess("Reference portrait updated successfully!");
+      if (viewFacesStudent) {
+        const updatedFaces = await fetchStudentFaces(viewFacesStudent.student_id);
+        setStudentFaceList(updatedFaces);
+        const updatedStds = await fetchAllStudents(collegeId);
+        setStudents(updatedStds);
+      }
+      if (previewImageModal && previewImageModal.id === embeddingId) {
+        setPreviewImageModal(null);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to replace face portrait. Make sure only 1 face is clearly visible.");
+    } finally {
+      setReplacingFaceId(null);
     }
   };
 
@@ -1573,7 +1607,52 @@ export default function HodView() {
                             <div className="text-[10px] text-zinc-400 font-normal">Reg: {st.registration_number}</div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-zinc-200">{st.full_name}</td>
+                        <td className="py-2.5 px-3 font-semibold text-zinc-200">
+                          <div className="flex items-center gap-2.5">
+                            {st.photo_url ? (
+                              <button
+                                type="button"
+                                onClick={() => openFacesModal(st)}
+                                className="relative group cursor-pointer flex-shrink-0"
+                                title="Click to view & manage photos"
+                              >
+                                <img
+                                  src={getMediaUrl(st.photo_url)}
+                                  alt={st.full_name}
+                                  className="w-8 h-8 rounded-full object-cover border border-white/10 group-hover:border-emerald-500 transition"
+                                />
+                                <span className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                                  <Eye className="w-3 h-3 text-white" />
+                                </span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openFacesModal(st)}
+                                className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 text-xs font-bold hover:border-emerald-500 hover:text-emerald-400 transition cursor-pointer flex-shrink-0"
+                                title="No photo enrolled. Click to upload."
+                              >
+                                {st.full_name.charAt(0).toUpperCase()}
+                              </button>
+                            )}
+                            <div>
+                              <div className="text-white font-medium">{st.full_name}</div>
+                              <div className="text-[10px] text-zinc-500 flex items-center gap-1.5">
+                                {st.face_count > 0 ? (
+                                  <span className="text-emerald-400 flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                    {st.face_count} photo{st.face_count > 1 ? "s" : ""}
+                                  </span>
+                                ) : (
+                                  <span className="text-amber-400/80 flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                    No photo
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
                         <td className="py-2.5 px-3 text-zinc-400">
                           {st.section_name || "Unassigned"}
                         </td>
@@ -2047,82 +2126,206 @@ export default function HodView() {
       {/* ============================================================== */}
       {viewFacesStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Camera className="w-4 h-4 text-emerald-400" />
-                  <span>Reference Portraits: {viewFacesStudent.full_name}</span>
-                </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Roll: {viewFacesStudent.roll_number} &bull; Reg: {viewFacesStudent.registration_number}
-                </p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                  <Camera className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <span>Reference Portraits: {viewFacesStudent.full_name}</span>
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {viewFacesStudent.roll_number && <span>Roll: {viewFacesStudent.roll_number} &bull; </span>}
+                    {viewFacesStudent.registration_number && <span>Reg: {viewFacesStudent.registration_number} &bull; </span>}
+                    <span className="text-emerald-400 font-medium">{studentFaceList.length} enrolled photo{studentFaceList.length !== 1 ? "s" : ""}</span>
+                  </p>
+                </div>
               </div>
               <button
-                onClick={() => setViewFacesStudent(null)}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg"
+                onClick={() => {
+                  setViewFacesStudent(null);
+                  setFaceUploadFile(null);
+                }}
+                className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Upload New Reference Face Photo */}
             <form onSubmit={handleUploadFaceForStudent} className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-3">
-              <label className="block text-xs font-semibold text-zinc-200">
-                Upload Additional Angle Photo (1 person portrait)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => setFaceUploadFile(e.target.files ? e.target.files[0] : null)}
-                  className="w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200 file:text-xs hover:file:bg-zinc-700 cursor-pointer"
-                />
-                <button
-                  type="submit"
-                  disabled={uploadingFace || !faceUploadFile}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-                >
-                  {uploadingFace ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-                  <span>Upload</span>
-                </button>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-zinc-200">
+                  Enroll New Face Photo (Single Person Portrait)
+                </label>
+                <span className="text-[10px] text-zinc-500">Supports front or angled portraits</span>
               </div>
+
+              {faceUploadPreviewUrl ? (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-zinc-900/80 border border-zinc-700/60">
+                  <img
+                    src={faceUploadPreviewUrl}
+                    alt="Upload preview"
+                    className="w-14 h-14 rounded-xl object-cover border border-emerald-500/40"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-white truncate">{faceUploadFile?.name}</p>
+                    <p className="text-[10px] text-zinc-400">
+                      {faceUploadFile ? (faceUploadFile.size / 1024).toFixed(1) : 0} KB &bull; Ready to enroll
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFaceUploadFile(null)}
+                      className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={uploadingFace}
+                      className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                    >
+                      {uploadingFace ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
+                      <span>{uploadingFace ? "Processing Face..." : "Upload & Enroll"}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setFaceUploadFile(e.target.files ? e.target.files[0] : null)}
+                    className="w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200 file:text-xs hover:file:bg-zinc-700 cursor-pointer"
+                  />
+                  <button
+                    type="submit"
+                    disabled={uploadingFace || !faceUploadFile}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  >
+                    {uploadingFace ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                    <span>Upload</span>
+                  </button>
+                </div>
+              )}
             </form>
 
             {/* Stored Face Portraits List */}
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-zinc-300">
-                Registered Facial Templates ({studentFaceList.length})
-              </span>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-zinc-300">
+                  Enrolled Biometric Reference Photos ({studentFaceList.length})
+                </span>
+                <span className="text-[10px] text-zinc-500">
+                  Click any photo to enlarge & preview
+                </span>
+              </div>
+
               {studentFaceList.length === 0 ? (
-                <div className="p-6 text-center text-xs text-zinc-500 bg-zinc-950/40 rounded-xl border border-zinc-800/80">
-                  No facial reference photos uploaded yet for this student.
+                <div className="p-8 text-center text-xs text-zinc-500 bg-zinc-950/40 rounded-xl border border-zinc-800/80">
+                  <Camera className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
+                  <p className="font-medium text-zinc-400">No facial reference photos uploaded yet.</p>
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    Upload a portrait photo above so this student can be recognized during attendance scans.
+                  </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-1">
                   {studentFaceList.map((f, i) => (
                     <div
                       key={f.id}
-                      className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-between text-xs"
+                      className="p-2.5 rounded-2xl bg-zinc-950/70 border border-zinc-800 hover:border-zinc-700/80 transition flex flex-col justify-between space-y-2 group"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold flex items-center justify-center text-[10px]">
+                      {/* Image Thumbnail with Overlay */}
+                      <div
+                        onClick={() =>
+                          setPreviewImageModal({
+                            url: getMediaUrl(f.photo_path),
+                            title: viewFacesStudent.full_name,
+                            subtitle: `Template #${i + 1} • Enrolled on ${new Date(f.created_at).toLocaleDateString()}`,
+                            id: f.id,
+                          })
+                        }
+                        className="relative aspect-[4/3] rounded-xl overflow-hidden bg-black/50 border border-white/[0.08] cursor-pointer group-hover:border-emerald-500/40 transition"
+                      >
+                        <img
+                          src={getMediaUrl(f.photo_path)}
+                          alt={`Template #${i + 1}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        />
+                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono text-emerald-400 font-bold border border-white/10">
                           #{i + 1}
                         </span>
-                        <div>
-                          <span className="block font-medium text-white text-[11px]">Template Verified</span>
-                          <span className="text-[10px] text-zinc-500">
-                            {new Date(f.created_at).toLocaleDateString()}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition gap-2">
+                          <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-sm text-white" title="Enlarge preview">
+                            <Eye className="w-4 h-4" />
                           </span>
                         </div>
                       </div>
-                      <button
-                        onClick={() => handleDeleteFace(f.id)}
-                        className="text-zinc-400 hover:text-rose-400 p-1 rounded cursor-pointer"
-                        title="Delete template"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+
+                      {/* Card Footer with Details & Actions */}
+                      <div className="flex items-center justify-between pt-1 border-t border-zinc-800/80 text-[11px]">
+                        <span className="text-zinc-500 text-[10px]">
+                          {new Date(f.created_at).toLocaleDateString()}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {/* Preview Button */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewImageModal({
+                                url: getMediaUrl(f.photo_path),
+                                title: viewFacesStudent.full_name,
+                                subtitle: `Template #${i + 1} • Enrolled on ${new Date(f.created_at).toLocaleDateString()}`,
+                                id: f.id,
+                              })
+                            }
+                            className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white transition cursor-pointer"
+                            title="Preview photo"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+
+                          {/* Change / Replace Photo Button */}
+                          <label
+                            className={`p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-emerald-400 transition cursor-pointer relative ${
+                              replacingFaceId === f.id ? "opacity-50 pointer-events-none" : ""
+                            }`}
+                            title="Change / Replace photo"
+                          >
+                            {replacingFaceId === f.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                            ) : (
+                              <RefreshCw className="w-3.5 h-3.5" />
+                            )}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={replacingFaceId === f.id}
+                              onChange={(e) => {
+                                if (e.target.files && e.target.files[0]) {
+                                  handleReplaceFace(f.id, e.target.files[0]);
+                                }
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {/* Delete Photo Button */}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFace(f.id)}
+                            className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                            title="Remove photo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2132,10 +2335,97 @@ export default function HodView() {
             <div className="pt-2 border-t border-zinc-800 text-right">
               <button
                 type="button"
-                onClick={() => setViewFacesStudent(null)}
-                className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold"
+                onClick={() => {
+                  setViewFacesStudent(null);
+                  setFaceUploadFile(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* HIGH-RES PHOTO LIGHTBOX PREVIEW MODAL                          */}
+      {/* ============================================================== */}
+      {previewImageModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={() => setPreviewImageModal(null)}
+        >
+          <div
+            className="bg-zinc-900 border border-zinc-700/80 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+              <div>
+                <h4 className="text-sm font-bold text-white">{previewImageModal.title}</h4>
+                {previewImageModal.subtitle && (
+                  <p className="text-xs text-zinc-400">{previewImageModal.subtitle}</p>
+                )}
+              </div>
+              <button
+                onClick={() => setPreviewImageModal(null)}
+                className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* High Res Image Display */}
+            <div className="relative rounded-xl overflow-hidden bg-black/70 border border-white/10 flex items-center justify-center min-h-[260px] max-h-[65vh]">
+              <img
+                src={previewImageModal.url}
+                alt={previewImageModal.title}
+                className="max-h-[62vh] max-w-full object-contain"
+              />
+            </div>
+
+            {/* Actions Footer */}
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+              <div className="flex items-center gap-2">
+                {previewImageModal.id && (
+                  <>
+                    <label className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-medium transition cursor-pointer flex items-center gap-1.5">
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Change Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files[0] && previewImageModal.id) {
+                            handleReplaceFace(previewImageModal.id, e.target.files[0]);
+                          }
+                        }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (previewImageModal.id) {
+                          handleDeleteFace(previewImageModal.id);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-medium transition cursor-pointer flex items-center gap-1.5 border border-rose-500/20"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPreviewImageModal(null)}
+                className="px-4 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

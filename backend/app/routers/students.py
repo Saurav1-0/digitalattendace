@@ -52,6 +52,7 @@ def list_students(
             "section_name": f"Sem {enr.class_section.semester} - {enr.class_section.section_name}" if enr and enr.class_section else "Unassigned",
             "face_count": len(s.embeddings),
             "has_registered_faces": len(s.embeddings) > 0,
+            "photo_url": s.embeddings[0].photo_path if s.embeddings else None,
         })
     return results
 
@@ -202,6 +203,12 @@ def delete_student(student_id: str, db: Session = Depends(get_db)):
     student = db.query(models.Student).filter(models.Student.id == student_id).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found.")
+
+    # Clean up all associated face photos from storage
+    for emb in student.embeddings:
+        if emb.photo_path:
+            storage_service.delete_photo(emb.photo_path)
+
     db.delete(student)
     db.commit()
     return {"message": "Student deleted successfully."}
@@ -289,9 +296,60 @@ def delete_student_face(embedding_id: str, db: Session = Depends(get_db)):
     emb = db.query(models.StudentFaceEmbedding).filter(models.StudentFaceEmbedding.id == embedding_id).first()
     if not emb:
         raise HTTPException(status_code=404, detail="Face template not found.")
+
+    photo_ref = emb.photo_path
     db.delete(emb)
     db.commit()
+
+    if photo_ref:
+        storage_service.delete_photo(photo_ref)
+
     return {"message": "Face portrait template deleted successfully."}
+
+@router.put("/faces/{embedding_id}")
+def replace_student_face(
+    embedding_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Replaces an existing face portrait embedding with a newly uploaded photo.
+    Validates exactly 1 face is present, updates the 128D embedding, and removes the old photo.
+    """
+    emb = db.query(models.StudentFaceEmbedding).filter(models.StudentFaceEmbedding.id == embedding_id).first()
+    if not emb:
+        raise HTTPException(status_code=404, detail="Face template not found.")
+
+    old_photo_ref = emb.photo_path
+    student_id = emb.student_id
+
+    # 1. Save new uploaded file to local cache and Firebase
+    full_path, new_stored_ref = storage_service.save_enrollment_photo(student_id, file)
+
+    # 2. Extract embedding using YuNet + SFace
+    try:
+        new_embedding = vision_service.extract_enrollment_embedding(full_path)
+    except ValueError as e:
+        if full_path.exists():
+            full_path.unlink()
+        raise HTTPException(status_code=400, detail=str(e))
+
+    # 3. Update database record
+    emb.photo_path = new_stored_ref
+    emb.embedding = new_embedding
+    emb.model_version = "sface_2021dec"
+    db.commit()
+    db.refresh(emb)
+
+    # 4. Clean up old photo from cloud & local storage
+    if old_photo_ref and old_photo_ref != new_stored_ref:
+        storage_service.delete_photo(old_photo_ref)
+
+    return {
+        "message": "Face portrait replaced successfully.",
+        "embedding_id": emb.id,
+        "photo_path": new_stored_ref
+    }
 
 @router.get("/section/{class_section_id}")
 def get_students_by_section(class_section_id: str, db: Session = Depends(get_db)):

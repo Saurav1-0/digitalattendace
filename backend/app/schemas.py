@@ -253,3 +253,4 @@ class StudentReportResponse(BaseModel):
     full_name: str
     subjects: List[StudentSubjectSummary]
     overall_percentage: float
+    photo_url: Optional[str] = None
