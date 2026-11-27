@@ -160,14 +160,20 @@ export default function FacultyView() {
         if (isMounted) {
           setClasses(fetched || []);
 
-          // Restore class from URL if present
+          // Restore class from URL if present, or auto-select first class
           const params = new URLSearchParams(window.location.search);
           const urlAllocId = params.get("allocation_id");
           if (urlAllocId) {
             const matched = fetched?.find((c) => c.allocation_id === urlAllocId);
             if (matched) {
               setSelectedClass(matched);
+            } else if (fetched && fetched.length > 0) {
+              setSelectedClass(fetched[0]);
+              updateUrlParams({ allocation_id: fetched[0].allocation_id });
             }
+          } else if (fetched && fetched.length > 0) {
+            setSelectedClass(fetched[0]);
+            updateUrlParams({ allocation_id: fetched[0].allocation_id });
           }
         }
       } catch (err: unknown) {
