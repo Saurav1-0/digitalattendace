@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -5,12 +6,24 @@ from .config import settings
 from .database import engine, Base
 from .routers import colleges, students, sessions, reports
 
-# Automatically create tables (SQLite / PostgreSQL)
-Base.metadata.create_all(bind=engine)
+# Ensure local storage directories exist before mounting static files
+settings.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+settings.ENROLLMENT_DIR.mkdir(parents=True, exist_ok=True)
+settings.SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Automatically create tables (SQLite / PostgreSQL) with safety guard
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as e:
+        print(f"[Database Warning] Startup create_all failed: {e}")
+    yield
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
+    lifespan=lifespan,
     description="Automated Digital Attendance System for Colleges using YuNet and SFace with Multi-Face Registration."
 )
 
@@ -54,6 +67,10 @@ def root():
         "version": settings.VERSION,
         "docs_url": "/docs"
     }
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
 
 @app.get("/health")
 def healthcheck():

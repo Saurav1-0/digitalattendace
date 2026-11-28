@@ -22,6 +22,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy source code and models
 COPY . .
 
+# Ensure storage directories exist
+RUN mkdir -p /app/storage/enrollments /app/storage/sessions
+
 # Expose default port
 EXPOSE 8000
 
