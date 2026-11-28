@@ -106,10 +106,10 @@ export default function StudentView() {
         <div>
           <h2 className="text-base sm:text-lg font-bold text-zinc-900 flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-indigo-600" />
-            <span>Student Attendance Ledger</span>
+            <span>Student Attendance</span>
           </h2>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Check attendance percentage, individual subject ledgers, and university exam eligibility.
+            Check attendance percentage, individual subject records, and university exam eligibility.
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export default function StudentView() {
             disabled={loading}
             className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-xs shadow-indigo-600/30"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Search Ledger</span>}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Search Attendance</span>}
           </button>
         </div>
       </div>
@@ -266,38 +266,48 @@ export default function StudentView() {
             </div>
           )}
 
-          {/* Quick KPI Stat Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-2xs">
-              <span className="text-[10px] text-zinc-500 uppercase font-semibold">Total Classes</span>
-              <div className="text-xl font-bold text-zinc-900 mt-0.5">
-                {report.total_conducted || 0} hrs
-              </div>
-              <span className="text-[11px] text-zinc-400">Conducted</span>
+          {/* Quick KPI Stat Strip (All Subjects Combined) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+                Overall Total (Sum of All Subjects Combined)
+              </span>
+              <span className="text-[11px] text-zinc-500">
+                Cumulative academic attendance
+              </span>
             </div>
-
-            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
-              <span className="text-[10px] text-emerald-700 uppercase font-semibold">Attended</span>
-              <div className="text-xl font-bold text-emerald-700 mt-0.5">
-                {report.total_attended || 0} hrs
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-2xs">
+                <span className="text-[10px] text-zinc-500 uppercase font-semibold">Total Classes</span>
+                <div className="text-xl font-bold text-zinc-900 mt-0.5">
+                  {report.total_conducted || 0}
+                </div>
+                <span className="text-[11px] text-zinc-500">Classes Conducted</span>
               </div>
-              <span className="text-[11px] text-emerald-600">Present</span>
-            </div>
 
-            <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 shadow-2xs">
-              <span className="text-[10px] text-rose-700 uppercase font-semibold">Missed</span>
-              <div className="text-xl font-bold text-rose-700 mt-0.5">
-                {(report.total_conducted || 0) - (report.total_attended || 0)} hrs
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
+                <span className="text-[10px] text-emerald-700 uppercase font-semibold">Attended</span>
+                <div className="text-xl font-bold text-emerald-700 mt-0.5">
+                  {report.total_attended || 0}
+                </div>
+                <span className="text-[11px] text-emerald-600">Classes Attended</span>
               </div>
-              <span className="text-[11px] text-rose-600">Absent</span>
-            </div>
 
-            <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 shadow-2xs">
-              <span className="text-[10px] text-indigo-700 uppercase font-semibold">Subjects</span>
-              <div className="text-xl font-bold text-indigo-700 mt-0.5">
-                {report.subjects.length}
+              <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 shadow-2xs">
+                <span className="text-[10px] text-rose-700 uppercase font-semibold">Missed</span>
+                <div className="text-xl font-bold text-rose-700 mt-0.5">
+                  {(report.total_conducted || 0) - (report.total_attended || 0)}
+                </div>
+                <span className="text-[11px] text-rose-600">Classes Missed</span>
               </div>
-              <span className="text-[11px] text-indigo-600">Registered</span>
+
+              <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 shadow-2xs">
+                <span className="text-[10px] text-indigo-700 uppercase font-semibold">Subjects</span>
+                <div className="text-xl font-bold text-indigo-700 mt-0.5">
+                  {report.subjects.length}
+                </div>
+                <span className="text-[11px] text-indigo-600">Enrolled Subjects</span>
+              </div>
             </div>
           </div>
 
@@ -450,7 +460,7 @@ export default function StudentView() {
                           </td>
                           <td className="py-2.5 px-3">
                             <span className="font-mono text-zinc-600 text-[11px] bg-zinc-100 px-2 py-0.5 rounded border border-zinc-200">
-                              Lec #{sess.session_number} &bull; {sess.attendance_weight} hr
+                              Lec #{sess.session_number} &bull; {sess.attendance_weight} Class{sess.attendance_weight > 1 ? "es" : ""}
                             </span>
                           </td>
                           <td className="py-2.5 px-3">

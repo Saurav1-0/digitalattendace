@@ -333,6 +333,7 @@ def get_section_attendance_overview(
 
         # Subject breakdown for this student
         st_sub_pcts = {}
+        st_sub_attended = {}
         for alloc in allocations:
             sub = alloc.subject
             if not sub:
@@ -342,6 +343,7 @@ def get_section_attendance_overview(
             sub_conducted = sum(s.attendance_weight for s in sub_sess)
             sub_attended = sum(session_map[r.session_id].attendance_weight for r in st_recs if r.session_id in sub_sess_ids and r.status == "PRESENT")
             st_sub_pcts[str(sub.id)] = round((sub_attended / sub_conducted) * 100, 1) if sub_conducted > 0 else 0.0
+            st_sub_attended[str(sub.id)] = sub_attended
 
         student_overview_stats.append(schemas.StudentOverviewStat(
             student_id=st.id,
@@ -352,7 +354,8 @@ def get_section_attendance_overview(
             total_attended=st_attended,
             total_conducted=total_section_conducted_weight,
             is_defaulter=is_defaulter,
-            subject_percentages=st_sub_pcts
+            subject_percentages=st_sub_pcts,
+            subject_attended=st_sub_attended
         ))
 
     # Daily trends

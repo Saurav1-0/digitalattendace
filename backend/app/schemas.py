@@ -300,6 +300,7 @@ class StudentOverviewStat(BaseModel):
     total_conducted: int
     is_defaulter: bool
     subject_percentages: dict
+    subject_attended: dict = {}
 
 class SectionOverviewReportResponse(BaseModel):
     class_section_id: str

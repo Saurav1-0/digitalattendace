@@ -37,8 +37,9 @@ export default function ReportsView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Active Tab: overview, defaulters, subjects, roster
-  const [activeReportTab, setActiveReportTab] = useState<"overview" | "defaulters" | "roster">("overview");
+  // Active Tab: overview, defaulters
+  const [activeReportTab, setActiveReportTab] = useState<"overview" | "defaulters">("overview");
+  const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Right Slide-over Drawer for student details
@@ -88,6 +89,7 @@ export default function ReportsView() {
     fetchSectionOverviewReport(selectedSectionId)
       .then((data) => {
         setReport(data);
+        setSelectedSubjectFilter("ALL");
       })
       .catch((err) => {
         setError(err.message || "Failed to load report for this section.");
@@ -98,12 +100,18 @@ export default function ReportsView() {
       });
   }, [selectedSectionId]);
 
-  // Filtered students roster
+  // Filtered students roster (handles search, defaulters tab, and subject filter)
   const filteredStudents = useMemo(() => {
     if (!report) return [];
     let list = report.students;
     if (activeReportTab === "defaulters") {
-      list = list.filter((s) => s.is_defaulter);
+      if (selectedSubjectFilter === "ALL") {
+        list = list.filter((s) => s.is_defaulter);
+      } else {
+        list = list.filter(
+          (s) => (s.subject_percentages[selectedSubjectFilter] ?? 0) < 75
+        );
+      }
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -115,29 +123,68 @@ export default function ReportsView() {
       );
     }
     return list;
-  }, [report, activeReportTab, searchQuery]);
+  }, [report, activeReportTab, selectedSubjectFilter, searchQuery]);
 
   // Export CSV
   const handleExportCSV = () => {
     if (!report) return;
-    const headers = [
-      "Roll Number",
-      "Registration Number",
-      "Student Name",
-      "Attended Hours",
-      "Total Conducted",
-      "Attendance %",
-      "Eligibility Status",
-    ];
-    const rows = report.students.map((s) => [
-      s.roll_number || "",
-      s.registration_number || "",
-      `"${s.full_name}"`,
-      s.total_attended,
-      s.total_conducted,
-      `${s.overall_percentage}%`,
-      s.is_defaulter ? "SHORTAGE (<75%)" : "ELIGIBLE",
-    ]);
+    const isSubjectMode = selectedSubjectFilter !== "ALL";
+    const selectedSub = isSubjectMode
+      ? report.subjects.find((s) => String(s.subject_id) === selectedSubjectFilter)
+      : null;
+
+    const headers = isSubjectMode
+      ? [
+          "Roll Number",
+          "Registration Number",
+          "Student Name",
+          `Attended (${selectedSub?.subject_code || "Subject"})`,
+          `Total Conducted (${selectedSub?.subject_code || "Subject"})`,
+          "Subject %",
+          "Subject Status",
+        ]
+      : [
+          "Roll Number",
+          "Registration Number",
+          "Student Name",
+          "Attended Classes (All Subjects)",
+          "Total Classes Conducted (All Subjects)",
+          "Overall %",
+          "Overall Examination Status",
+        ];
+
+    const rows = report.students.map((s) => {
+      if (isSubjectMode && selectedSub) {
+        const subAttended =
+          s.subject_attended?.[selectedSubjectFilter] ??
+          (s.subject_percentages[selectedSubjectFilter]
+            ? Math.round(
+                (s.subject_percentages[selectedSubjectFilter] / 100) *
+                  selectedSub.total_conducted_weight
+              )
+            : 0);
+        const subPct = s.subject_percentages[selectedSubjectFilter] || 0;
+        return [
+          s.roll_number || "",
+          s.registration_number || "",
+          `"${s.full_name}"`,
+          subAttended,
+          selectedSub.total_conducted_weight,
+          `${subPct.toFixed(1)}%`,
+          subPct < 75 ? "SHORTAGE (<75%)" : "ELIGIBLE",
+        ];
+      }
+
+      return [
+        s.roll_number || "",
+        s.registration_number || "",
+        `"${s.full_name}"`,
+        s.total_attended,
+        s.total_conducted,
+        `${s.overall_percentage}%`,
+        s.is_defaulter ? "SHORTAGE (<75%)" : "ELIGIBLE",
+      ];
+    });
 
     const csvContent =
       "data:text/csv;charset=utf-8," +
@@ -145,9 +192,13 @@ export default function ReportsView() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
+    const filenameSuffix =
+      isSubjectMode && selectedSub
+        ? `_${selectedSub.subject_code}`
+        : "_All_Subjects";
     link.setAttribute(
       "download",
-      `Attendance_Report_${report.section_name.replace(/\s+/g, "_")}.csv`
+      `Attendance_Ledger_${report.section_name.replace(/\s+/g, "_")}${filenameSuffix}.csv`
     );
     document.body.appendChild(link);
     link.click();
@@ -162,11 +213,11 @@ export default function ReportsView() {
           <div className="flex items-center gap-2">
             <h2 className="text-base sm:text-lg font-extrabold text-zinc-900 flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-indigo-600" />
-              <span>Section Attendance Analytics & Ledgers</span>
+              <span>Section Attendance Analytics &amp; Reports</span>
             </h2>
           </div>
           <p className="text-xs text-zinc-500 mt-0.5">
-            Institutional statistics, visual graphs, university exam eligibility & shortage audit
+            Institutional statistics, visual graphs, university exam eligibility &amp; shortage audit
           </p>
         </div>
 
@@ -217,7 +268,7 @@ export default function ReportsView() {
       {loading && (
         <div className="p-16 text-center text-zinc-500 text-xs flex items-center justify-center gap-2 bg-white rounded-2xl border border-zinc-200 shadow-xs">
           <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-          <span>Generating section analytics & ledger...</span>
+          <span>Generating section analytics &amp; ledger...</span>
         </div>
       )}
 
@@ -251,7 +302,7 @@ export default function ReportsView() {
             </span>
           </div>
 
-          {/* KPI Cards Strip */}
+          {/* KPI Cards Strip (Classes count, never hrs) */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div className="p-4 rounded-xl bg-white border border-zinc-200 shadow-xs">
               <span className="text-[10px] text-zinc-500 uppercase font-semibold">Total Students</span>
@@ -260,7 +311,7 @@ export default function ReportsView() {
             </div>
 
             <div className="p-4 rounded-xl bg-white border border-zinc-200 shadow-xs">
-              <span className="text-[10px] text-zinc-500 uppercase font-semibold">Sessions Conducted</span>
+              <span className="text-[10px] text-zinc-500 uppercase font-semibold">Classes Conducted</span>
               <div className="text-2xl font-extrabold text-zinc-900 mt-1">{report.total_sessions_conducted}</div>
               <span className="text-[11px] text-zinc-400">Verified classes</span>
             </div>
@@ -449,7 +500,7 @@ export default function ReportsView() {
                           </span>
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] text-zinc-500">
-                              {sub.total_sessions} sessions
+                              {sub.total_sessions} classes
                             </span>
                             <span
                               className={`font-mono font-bold ${
@@ -476,56 +527,131 @@ export default function ReportsView() {
             </div>
           </div>
 
-          {/* Navigation Sub-Tabs & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 pb-3">
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => setActiveReportTab("overview")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  activeReportTab === "overview"
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "bg-zinc-100 text-zinc-600 hover:text-zinc-900"
-                }`}
-              >
-                All Students ({report.total_students})
-              </button>
-              <button
-                onClick={() => setActiveReportTab("defaulters")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                  activeReportTab === "defaulters"
-                    ? "bg-rose-600 text-white shadow-xs"
-                    : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>Defaulters List ({report.defaulter_count})</span>
-              </button>
+          {/* Navigation Sub-Tabs, Subject Filter Scope & Search */}
+          <div className="space-y-3 border-b border-zinc-200 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setActiveReportTab("overview")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    activeReportTab === "overview"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "bg-zinc-100 text-zinc-600 hover:text-zinc-900"
+                  }`}
+                >
+                  All Students ({report.total_students})
+                </button>
+                <button
+                  onClick={() => setActiveReportTab("defaulters")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    activeReportTab === "defaulters"
+                      ? "bg-rose-600 text-white shadow-xs"
+                      : "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200"
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>
+                    Defaulters List (
+                    {selectedSubjectFilter === "ALL"
+                      ? report.defaulter_count
+                      : report.students.filter(
+                          (s) => (s.subject_percentages[selectedSubjectFilter] ?? 0) < 75
+                        ).length}
+                    )
+                  </span>
+                </button>
+              </div>
+
+              {/* Search Input */}
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Search name or roll..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600"
+                />
+              </div>
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Search name or roll..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600"
-              />
+            {/* Scope / Subject Filter Pill Strip */}
+            <div className="flex items-center gap-1.5 flex-wrap pt-1 text-xs">
+              <span className="text-xs font-semibold text-zinc-500 mr-1 flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Scope:</span>
+              </span>
+              <button
+                onClick={() => setSelectedSubjectFilter("ALL")}
+                className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer text-xs ${
+                  selectedSubjectFilter === "ALL"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200"
+                }`}
+              >
+                All Subjects Combined
+              </button>
+              {report.subjects.map((sub) => {
+                const isSelected = selectedSubjectFilter === String(sub.subject_id);
+                return (
+                  <button
+                    key={sub.subject_id}
+                    onClick={() => setSelectedSubjectFilter(String(sub.subject_id))}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer text-xs flex items-center gap-1.5 ${
+                      isSelected
+                        ? "bg-indigo-600 text-white shadow-xs font-bold"
+                        : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200"
+                    }`}
+                  >
+                    <span>{sub.subject_code}</span>
+                    <span
+                      className={`text-[10px] ${
+                        isSelected ? "text-indigo-100" : "text-zinc-500"
+                      }`}
+                    >
+                      ({sub.average_attendance.toFixed(0)}%)
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Roster & Defaulters Table */}
           <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-600" />
-                <span>
-                  {activeReportTab === "defaulters"
-                    ? "Defaulters Roster (< 75% Attendance)"
-                    : "Complete Section Ledger Roster"}
-                </span>
-              </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-indigo-600" />
+                  <span>
+                    {selectedSubjectFilter === "ALL" ? (
+                      activeReportTab === "defaulters"
+                        ? "Section Defaulters Roster (All Subjects Combined < 75%)"
+                        : "Complete Section Ledger Roster (All Subjects Combined)"
+                    ) : (
+                      (() => {
+                        const curSub = report.subjects.find(
+                          (s) => String(s.subject_id) === selectedSubjectFilter
+                        );
+                        return activeReportTab === "defaulters"
+                          ? `Subject Defaulters: ${curSub?.subject_name} (${curSub?.subject_code})`
+                          : `Subject Ledger: ${curSub?.subject_name} (${curSub?.subject_code})`;
+                      })()
+                    )}
+                  </span>
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  {selectedSubjectFilter === "ALL"
+                    ? `Showing cumulative attendance across all ${report.subjects.length} registered subjects`
+                    : (() => {
+                        const curSub = report.subjects.find(
+                          (s) => String(s.subject_id) === selectedSubjectFilter
+                        );
+                        return `Faculty: ${curSub?.faculty_name} • ${curSub?.total_sessions} Classes Conducted • Class Average: ${curSub?.average_attendance}%`;
+                      })()}
+                </p>
+              </div>
+
               <span className="text-xs text-zinc-500 font-medium">
                 {filteredStudents.length} of {report.total_students} students
               </span>
@@ -538,9 +664,17 @@ export default function ReportsView() {
                     <th className="py-2.5 px-3">Roll Number</th>
                     <th className="py-2.5 px-3">Student Name</th>
                     <th className="py-2.5 px-3">Registration ID</th>
-                    <th className="py-2.5 px-3">Attended / Conducted</th>
-                    <th className="py-2.5 px-3">Attendance %</th>
-                    <th className="py-2.5 px-3">Examination Status</th>
+                    <th className="py-2.5 px-3">
+                      {selectedSubjectFilter === "ALL"
+                        ? "Attended / Conducted (All Subjects)"
+                        : "Attended / Conducted (Subject)"}
+                    </th>
+                    <th className="py-2.5 px-3">
+                      {selectedSubjectFilter === "ALL" ? "Overall %" : "Subject %"}
+                    </th>
+                    <th className="py-2.5 px-3">
+                      {selectedSubjectFilter === "ALL" ? "Examination Status" : "Subject Status"}
+                    </th>
                     <th className="py-2.5 px-3 text-right">Details</th>
                   </tr>
                 </thead>
@@ -553,7 +687,25 @@ export default function ReportsView() {
                     </tr>
                   ) : (
                     filteredStudents.map((st) => {
-                      const isShortage = st.is_defaulter;
+                      const isSubjectMode = selectedSubjectFilter !== "ALL";
+                      const curSub = isSubjectMode
+                        ? report.subjects.find((s) => String(s.subject_id) === selectedSubjectFilter)
+                        : null;
+
+                      let displayAttended = st.total_attended;
+                      let displayConducted = st.total_conducted;
+                      let displayPct = st.overall_percentage;
+                      let isShortage = st.is_defaulter;
+
+                      if (isSubjectMode && curSub) {
+                        displayConducted = curSub.total_conducted_weight;
+                        displayPct = st.subject_percentages[selectedSubjectFilter] || 0;
+                        displayAttended =
+                          st.subject_attended?.[selectedSubjectFilter] ??
+                          Math.round((displayPct / 100) * displayConducted);
+                        isShortage = displayPct < 75;
+                      }
+
                       return (
                         <tr
                           key={st.student_id}
@@ -570,7 +722,7 @@ export default function ReportsView() {
                             {st.registration_number || "—"}
                           </td>
                           <td className="py-2.5 px-3 font-mono text-zinc-700">
-                            {st.total_attended} / {st.total_conducted} hrs
+                            {displayAttended} / {displayConducted} Classes
                           </td>
                           <td className="py-2.5 px-3">
                             <span
@@ -578,7 +730,7 @@ export default function ReportsView() {
                                 isShortage ? "text-rose-700" : "text-emerald-700"
                               }`}
                             >
-                              {st.overall_percentage.toFixed(1)}%
+                              {displayPct.toFixed(1)}%
                             </span>
                           </td>
                           <td className="py-2.5 px-3">
@@ -655,13 +807,13 @@ export default function ReportsView() {
             <div className="p-4 border-b border-zinc-200 bg-white flex items-center justify-between">
               <div>
                 <span className="text-[10px] text-zinc-500 uppercase font-semibold">
-                  Overall Section Attendance
+                  Overall Section Attendance (All Subjects Combined)
                 </span>
                 <div className="text-2xl font-extrabold text-zinc-900 mt-0.5">
                   {drawerStudent.overall_percentage.toFixed(1)}%
                 </div>
                 <span className="text-xs text-zinc-500 font-mono">
-                  {drawerStudent.total_attended} of {drawerStudent.total_conducted} conducted hours
+                  {drawerStudent.total_attended} of {drawerStudent.total_conducted} conducted classes
                 </span>
               </div>
 
@@ -691,6 +843,10 @@ export default function ReportsView() {
                 {report.subjects.map((sub) => {
                   const studentPct = drawerStudent.subject_percentages[String(sub.subject_id)] || 0;
                   const isLow = studentPct < 75;
+                  const attendedClasses =
+                    drawerStudent.subject_attended?.[String(sub.subject_id)] ??
+                    Math.round((studentPct / 100) * sub.total_conducted_weight);
+
                   return (
                     <div
                       key={sub.subject_id}
@@ -703,15 +859,20 @@ export default function ReportsView() {
                             {sub.subject_code} &bull; Faculty: {sub.faculty_name}
                           </div>
                         </div>
-                        <span
-                          className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
-                            isLow
-                              ? "bg-rose-50 text-rose-700 border border-rose-200"
-                              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          }`}
-                        >
-                          {studentPct.toFixed(1)}%
-                        </span>
+                        <div className="text-right">
+                          <span
+                            className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
+                              isLow
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            }`}
+                          >
+                            {studentPct.toFixed(1)}%
+                          </span>
+                          <span className="text-[10px] text-zinc-500 block font-mono mt-0.5">
+                            {attendedClasses} / {sub.total_conducted_weight} Classes
+                          </span>
+                        </div>
                       </div>
 
                       <div className="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
@@ -734,7 +895,7 @@ export default function ReportsView() {
                 rel="noreferrer"
                 className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
               >
-                <span>View Full Student Ledger</span>
+                <span>View Full Student Profile</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </a>
 

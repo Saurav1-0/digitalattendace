@@ -829,7 +829,7 @@ export default function FacultyView() {
                                 Session #{session.session_number_of_day}
                               </span>
                               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">
-                                Weight: {session.attendance_weight} hr
+                                Count: {session.attendance_weight} Class{session.attendance_weight > 1 ? "es" : ""}
                               </span>
                               <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 {session.status}
@@ -983,31 +983,31 @@ export default function FacultyView() {
                 </div>
               )}
 
-              {/* Session Parameters: Weight Selector */}
-              <div className="p-3.5 rounded-xl bg-white/[0.03] border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-zinc-700">Session Weight</span>
+              {/* Session Parameters: Classes Weight Selector */}
+              <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-zinc-700">Classes Count for this Session</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setAttendanceWeight(1)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       attendanceWeight === 1
-                        ? "bg-indigo-600 text-white shadow-sm"
-                        : "bg-zinc-100 text-zinc-500 hover:text-zinc-900"
+                        ? "bg-indigo-600 text-white shadow-xs font-bold"
+                        : "bg-white text-zinc-600 hover:text-zinc-900 border border-zinc-200"
                     }`}
                   >
-                    1 hr (Lecture)
+                    1 Class (Single Period)
                   </button>
                   <button
                     type="button"
                     onClick={() => setAttendanceWeight(2)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       attendanceWeight === 2
-                        ? "bg-indigo-600 text-white shadow-sm"
-                        : "bg-zinc-100 text-zinc-500 hover:text-zinc-900"
+                        ? "bg-indigo-600 text-white shadow-xs font-bold"
+                        : "bg-white text-zinc-600 hover:text-zinc-900 border border-zinc-200"
                     }`}
                   >
-                    2 hrs (Lab / Block)
+                    2 Classes (Double / Lab Block)
                   </button>
                 </div>
               </div>
@@ -1152,7 +1152,7 @@ export default function FacultyView() {
           onClick={() => setPreviewUploadFile(null)}
         >
           <div
-            className="w-full max-w-2xl h-full bg-white border-l border-zinc-200 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300"
+            className="w-full max-w-xl h-full bg-white border-l border-zinc-200 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
@@ -1160,7 +1160,7 @@ export default function FacultyView() {
                 <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
                   Angle #{previewUploadFile.index + 1}
                 </span>
-                <span className="text-sm font-semibold text-zinc-900 truncate max-w-xs sm:max-w-md">
+                <span className="text-sm font-semibold text-zinc-900 truncate max-w-xs">
                   {previewUploadFile.file.name}
                 </span>
                 <span className="text-xs text-zinc-500 font-mono">
@@ -1174,11 +1174,11 @@ export default function FacultyView() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 p-4 bg-white flex items-center justify-center overflow-hidden">
+            <div className="flex-1 p-4 bg-zinc-50 flex items-center justify-center overflow-hidden">
               <img
                 src={previewUploadFile.url}
                 alt="Enlarged Classroom Preview"
-                className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-zinc-700"
+                className="max-h-[55vh] w-auto object-contain rounded-xl shadow-lg border border-zinc-200"
               />
             </div>
           </div>
@@ -1192,7 +1192,7 @@ export default function FacultyView() {
           onClick={() => setViewingPhotosSession(null)}
         >
           <div
-            className="w-full max-w-4xl h-full bg-white border-l border-zinc-200 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300"
+            className="w-full max-w-xl h-full bg-white border-l border-zinc-200 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer Header */}
@@ -1299,7 +1299,7 @@ export default function FacultyView() {
             </div>
 
             {/* Photo Display Viewport */}
-            <div className="flex-1 p-4 bg-white flex items-center justify-center overflow-auto">
+            <div className="flex-1 p-3 bg-zinc-50 flex items-center justify-center overflow-auto">
               {(() => {
                 const currentPhoto = viewingPhotosSession.photos[selectedPhotoIdx] || viewingPhotosSession.photos[0];
                 if (!currentPhoto) return <div className="text-zinc-500 text-xs">No photo available</div>;
@@ -1319,7 +1319,7 @@ export default function FacultyView() {
                     <img
                       src={fullUrl}
                       alt={`Class Session Angle ${selectedPhotoIdx + 1}`}
-                      className="max-h-[78vh] w-auto object-contain rounded-xl shadow-2xl border border-zinc-700"
+                      className="max-h-[55vh] w-auto object-contain rounded-xl shadow-md border border-zinc-200"
                     />
                   </div>
                 );

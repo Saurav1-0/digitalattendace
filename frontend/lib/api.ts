@@ -223,6 +223,7 @@ export interface StudentOverviewStat {
   total_conducted: number;
   is_defaulter: boolean;
   subject_percentages: Record<string, number>;
+  subject_attended?: Record<string, number>;
 }
 
 export interface SectionOverviewReport {

@@ -1720,8 +1720,14 @@ export default function HodView() {
       {/* UNIVERSAL EDIT MODAL                                           */}
       {/* ============================================================== */}
       {editModal.type && editModal.data && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200" onClick={() => setEditModal({ type: null, data: null })}>
-          <div className="bg-white border border-zinc-300 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+          onClick={() => setEditModal({ type: null, data: null })}
+        >
+          <div
+            className="w-full max-w-lg h-full bg-white border-l border-zinc-200 shadow-2xl p-6 space-y-4 overflow-y-auto animate-in slide-in-from-right duration-300 flex flex-col justify-between"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
               <h3 className="text-base font-bold text-zinc-900 capitalize">
                 Edit {editModal.type === "class" ? "Class Section" : editModal.type}
@@ -2148,7 +2154,13 @@ export default function HodView() {
       {/* STUDENT REFERENCE FACE BIOMETRICS MODAL                        */}
       {/* ============================================================== */}
       {viewFacesStudent && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200" onClick={() => setEditModal({ type: null, data: null })}>
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+          onClick={() => {
+            setViewFacesStudent(null);
+            setFaceUploadFile(null);
+          }}
+        >
           <div className="w-full max-w-2xl h-full bg-white border-l border-zinc-200 shadow-2xl p-6 space-y-5 overflow-y-auto animate-in slide-in-from-right duration-300 flex flex-col justify-between" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
               <div className="flex items-center gap-3">
