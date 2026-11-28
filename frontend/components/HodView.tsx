@@ -717,14 +717,14 @@ export default function HodView() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Header */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/60 border border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400 flex-shrink-0">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white tracking-tight">Department Administration</h2>
-            <p className="text-xs text-zinc-400">Curriculum, faculty allocations, and student rosters</p>
+            <h2 className="text-base font-bold text-zinc-900 tracking-tight">Department Administration</h2>
+            <p className="text-xs text-zinc-500">Curriculum, faculty allocations, and student rosters</p>
           </div>
         </div>
 
@@ -739,7 +739,7 @@ export default function HodView() {
           <button
             onClick={reloadAll}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold border border-white/[0.08] transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-white/[0.08] text-zinc-700 hover:text-zinc-900 text-xs font-semibold border border-zinc-200 transition cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
@@ -754,7 +754,7 @@ export default function HodView() {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "departments"
               ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
         >
           <Building2 className="w-3.5 h-3.5" />
@@ -766,7 +766,7 @@ export default function HodView() {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "classes"
               ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
@@ -778,7 +778,7 @@ export default function HodView() {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "subjects"
               ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
@@ -790,7 +790,7 @@ export default function HodView() {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "faculty"
               ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
         >
           <UserCheck className="w-3.5 h-3.5" />
@@ -802,7 +802,7 @@ export default function HodView() {
           className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold transition cursor-pointer whitespace-nowrap ${
             activeTab === "students"
               ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
-              : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
           }`}
         >
           <Users className="w-3.5 h-3.5" />
@@ -812,23 +812,23 @@ export default function HodView() {
 
       {/* Global Alerts */}
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between animate-in fade-in">
+        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-700 text-xs flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <CheckCircle className="w-4 h-4 flex-shrink-0" />
             <span>{success}</span>
           </div>
-          <button onClick={() => setSuccess(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+          <button onClick={() => setSuccess(null)} className="text-zinc-500 hover:text-zinc-900 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-between animate-in fade-in">
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-500/30 text-rose-700 text-xs flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-zinc-400 hover:text-white cursor-pointer">
+          <button onClick={() => setError(null)} className="text-zinc-500 hover:text-zinc-900 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -840,30 +840,30 @@ export default function HodView() {
       {activeTab === "departments" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Create Department Form */}
-          <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-              <Plus className="w-4 h-4 text-emerald-400" />
+          <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+              <Plus className="w-4 h-4 text-emerald-700" />
               <span>Create New Department</span>
             </div>
             <form onSubmit={handleCreateDept} className="space-y-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Department Code</label>
+                <label className="block text-xs text-zinc-500 mb-1">Department Code</label>
                 <input
                   type="text"
                   placeholder="e.g. CSE, ECE, ME"
                   value={newDeptCode}
                   onChange={(e) => setNewDeptCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                 />
               </div>
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Department Name</label>
+                <label className="block text-xs text-zinc-500 mb-1">Department Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Computer Science & Engineering"
                   value={newDeptName}
                   onChange={(e) => setNewDeptName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 />
               </div>
               <button
@@ -876,9 +876,9 @@ export default function HodView() {
           </div>
 
           {/* Departments Table */}
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+          <div className="lg:col-span-2 p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-white">Department Branches ({filteredDepts.length})</h3>
+              <h3 className="text-base font-bold text-zinc-900">Department Branches ({filteredDepts.length})</h3>
               <div className="relative w-full sm:w-64">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -886,14 +886,14 @@ export default function HodView() {
                   placeholder="Search departments..."
                   value={deptSearch}
                   onChange={(e) => setDeptSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
               <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                   <tr>
                     <th className="py-2.5 px-3">Code</th>
                     <th className="py-2.5 px-3">Department Name</th>
@@ -909,21 +909,21 @@ export default function HodView() {
                     </tr>
                   ) : (
                     filteredDepts.map((d) => (
-                      <tr key={d.id} className="hover:bg-zinc-800/30 transition">
-                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">{d.code}</td>
-                        <td className="py-2.5 px-3 font-medium text-white">{d.name}</td>
+                      <tr key={d.id} className="hover:bg-zinc-100/30 transition">
+                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">{d.code}</td>
+                        <td className="py-2.5 px-3 font-medium text-zinc-900">{d.name}</td>
                         <td className="py-2.5 px-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setEditModal({ type: "dept", data: { ...d } })}
-                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                               title="Edit Department"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteDept(d.id, d.name)}
-                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                               title="Delete Department"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -946,18 +946,18 @@ export default function HodView() {
       {activeTab === "classes" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Create Class Section Form */}
-          <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-              <Plus className="w-4 h-4 text-emerald-400" />
+          <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+              <Plus className="w-4 h-4 text-emerald-700" />
               <span>Create Class Section</span>
             </div>
             <form onSubmit={handleCreateClass} className="space-y-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Department</label>
+                <label className="block text-xs text-zinc-500 mb-1">Department</label>
                 <select
                   value={newClassDeptId}
                   onChange={(e) => setNewClassDeptId(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -969,36 +969,36 @@ export default function HodView() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Semester (1-8)</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Semester (1-8)</label>
                   <input
                     type="number"
                     min={1}
                     max={8}
                     value={newClassSem}
                     onChange={(e) => setNewClassSem(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Section</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Section</label>
                   <input
                     type="text"
                     placeholder="e.g. A, B"
                     value={newClassSectionName}
                     onChange={(e) => setNewClassSectionName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Academic Year</label>
+                <label className="block text-xs text-zinc-500 mb-1">Academic Year</label>
                 <input
                   type="text"
                   placeholder="e.g. 2026-2027"
                   value={newClassAcademicYear}
                   onChange={(e) => setNewClassAcademicYear(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                 />
               </div>
 
@@ -1012,9 +1012,9 @@ export default function HodView() {
           </div>
 
           {/* Class Sections Table */}
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+          <div className="lg:col-span-2 p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-white">Class Sections ({filteredClasses.length})</h3>
+              <h3 className="text-base font-bold text-zinc-900">Class Sections ({filteredClasses.length})</h3>
               <div className="relative w-full sm:w-64">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -1022,14 +1022,14 @@ export default function HodView() {
                   placeholder="Search semester, section..."
                   value={classSearch}
                   onChange={(e) => setClassSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
               <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                   <tr>
                     <th className="py-2.5 px-3">Semester &amp; Section</th>
                     <th className="py-2.5 px-3">Department</th>
@@ -1049,20 +1049,20 @@ export default function HodView() {
                     filteredClasses.map((c) => {
                       const dept = departments.find((d) => d.id === c.department_id);
                       return (
-                        <tr key={c.id} className="hover:bg-zinc-800/30 transition">
-                          <td className="py-2.5 px-3 font-semibold text-white">
+                        <tr key={c.id} className="hover:bg-zinc-100/30 transition">
+                          <td className="py-2.5 px-3 font-semibold text-zinc-900">
                             Semester {c.semester} - Section {c.section_name}
                           </td>
-                          <td className="py-2.5 px-3 text-zinc-300 font-mono">
+                          <td className="py-2.5 px-3 text-zinc-700 font-mono">
                             {dept ? dept.code : `Dept #${c.department_id}`}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-zinc-400">{c.academic_year}</td>
+                          <td className="py-2.5 px-3 font-mono text-zinc-500">{c.academic_year}</td>
                           <td className="py-2.5 px-3">
                             <span
                               className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                                 c.is_active
-                                  ? "text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
-                                  : "text-zinc-500 bg-zinc-800"
+                                  ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
+                                  : "text-zinc-500 bg-zinc-100"
                               }`}
                             >
                               {c.is_active ? "Active" : "Archived"}
@@ -1072,7 +1072,7 @@ export default function HodView() {
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 onClick={() => setEditModal({ type: "class", data: { ...c } })}
-                                className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer"
+                                className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                                 title="Edit Class Section"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -1081,7 +1081,7 @@ export default function HodView() {
                                 onClick={() =>
                                   handleDeleteClass(c.id, `Sem ${c.semester}-${c.section_name}`)
                                 }
-                                className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                                className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                                 title="Delete Class Section"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1105,40 +1105,40 @@ export default function HodView() {
       {activeTab === "subjects" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Create Subject Form */}
-          <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-              <Plus className="w-4 h-4 text-emerald-400" />
+          <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+              <Plus className="w-4 h-4 text-emerald-700" />
               <span>Create Subject</span>
             </div>
             <form onSubmit={handleCreateSubject} className="space-y-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Subject Code</label>
+                <label className="block text-xs text-zinc-500 mb-1">Subject Code</label>
                 <input
                   type="text"
                   placeholder="e.g. CS401, EE201"
                   value={newSubCode}
                   onChange={(e) => setNewSubCode(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Subject Title</label>
+                <label className="block text-xs text-zinc-500 mb-1">Subject Title</label>
                 <input
                   type="text"
                   placeholder="e.g. Operating Systems"
                   value={newSubName}
                   onChange={(e) => setNewSubName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Department</label>
+                <label className="block text-xs text-zinc-500 mb-1">Department</label>
                 <select
                   value={newSubDeptId}
                   onChange={(e) => setNewSubDeptId(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -1150,23 +1150,23 @@ export default function HodView() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Scheme Version</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Scheme Version</label>
                   <input
                     type="text"
                     value={newSubScheme}
                     onChange={(e) => setNewSubScheme(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Credits (1-6)</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Credits (1-6)</label>
                   <input
                     type="number"
                     min={1}
                     max={6}
                     value={newSubCredits}
                     onChange={(e) => setNewSubCredits(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
               </div>
@@ -1181,9 +1181,9 @@ export default function HodView() {
           </div>
 
           {/* Subjects Table */}
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+          <div className="lg:col-span-2 p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-white">Curriculum Subjects ({filteredSubjects.length})</h3>
+              <h3 className="text-base font-bold text-zinc-900">Curriculum Subjects ({filteredSubjects.length})</h3>
               <div className="relative w-full sm:w-64">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                 <input
@@ -1191,14 +1191,14 @@ export default function HodView() {
                   placeholder="Search code or title..."
                   value={subjectSearch}
                   onChange={(e) => setSubjectSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
               <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                   <tr>
                     <th className="py-2.5 px-3">Code</th>
                     <th className="py-2.5 px-3">Subject Title</th>
@@ -1216,23 +1216,23 @@ export default function HodView() {
                     </tr>
                   ) : (
                     filteredSubjects.map((s) => (
-                      <tr key={s.id} className="hover:bg-zinc-800/30 transition">
-                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">{s.code}</td>
-                        <td className="py-2.5 px-3 font-semibold text-white">{s.name}</td>
-                        <td className="py-2.5 px-3 font-mono text-zinc-400">{s.scheme_version}</td>
-                        <td className="py-2.5 px-3 text-zinc-300">{s.credits} Credits</td>
+                      <tr key={s.id} className="hover:bg-zinc-100/30 transition">
+                        <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">{s.code}</td>
+                        <td className="py-2.5 px-3 font-semibold text-zinc-900">{s.name}</td>
+                        <td className="py-2.5 px-3 font-mono text-zinc-500">{s.scheme_version}</td>
+                        <td className="py-2.5 px-3 text-zinc-700">{s.credits} Credits</td>
                         <td className="py-2.5 px-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setEditModal({ type: "subject", data: { ...s } })}
-                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                               title="Edit Subject"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteSubject(s.id, s.code)}
-                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                               title="Delete Subject"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1256,39 +1256,39 @@ export default function HodView() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Form A: Register Faculty Member */}
-            <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-                <Plus className="w-4 h-4 text-emerald-400" />
+            <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+                <Plus className="w-4 h-4 text-emerald-700" />
                 <span>Register Faculty Member</span>
               </div>
               <form onSubmit={handleCreateFaculty} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Full Name</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Full Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Dr. Ramesh Kumar"
                     value={newFacName}
                     onChange={(e) => setNewFacName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Institutional Email</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Institutional Email</label>
                   <input
                     type="email"
                     placeholder="e.g. ramesh.kumar@cur.edu"
                     value={newFacEmail}
                     onChange={(e) => setNewFacEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Department</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Department</label>
                     <select
                       value={newFacDeptId}
                       onChange={(e) => setNewFacDeptId(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                     >
                       {departments.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -1298,11 +1298,11 @@ export default function HodView() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Role</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Role</label>
                     <select
                       value={newFacRole}
                       onChange={(e) => setNewFacRole(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                     >
                       <option value="FACULTY">Faculty</option>
                       <option value="HOD">HOD</option>
@@ -1319,18 +1319,18 @@ export default function HodView() {
             </div>
 
             {/* Form B: Allocate Faculty to Class & Subject */}
-            <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-                <Plus className="w-4 h-4 text-emerald-400" />
+            <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+                <Plus className="w-4 h-4 text-emerald-700" />
                 <span>Allocate Faculty to Course</span>
               </div>
               <form onSubmit={handleAllocateFaculty} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Select Faculty Member</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Select Faculty Member</label>
                   <select
                     value={allocFacId}
                     onChange={(e) => setAllocFacId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     {facultyMembers.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -1340,11 +1340,11 @@ export default function HodView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Select Subject</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Select Subject</label>
                   <select
                     value={allocSubId}
                     onChange={(e) => setAllocSubId(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     {subjects.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1354,11 +1354,11 @@ export default function HodView() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Select Target Class Section</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Select Target Class Section</label>
                   <select
                     value={allocSecId}
                     onChange={(e) => setAllocSecId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     {classSections.map((sec) => (
                       <option key={sec.id} value={sec.id}>
@@ -1380,9 +1380,9 @@ export default function HodView() {
           {/* Tables Grid: Faculty Members List & Allocations */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Faculty Members Table */}
-            <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+            <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-white">Faculty Members ({filteredFaculty.length})</h3>
+                <h3 className="text-base font-bold text-zinc-900">Faculty Members ({filteredFaculty.length})</h3>
                 <div className="relative w-48">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
                   <input
@@ -1390,14 +1390,14 @@ export default function HodView() {
                     placeholder="Search name..."
                     value={facultySearch}
                     onChange={(e) => setFacultySearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                    className="w-full pl-8 pr-3 py-1 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                   />
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-zinc-800">
+              <div className="overflow-x-auto rounded-xl border border-zinc-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                  <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                     <tr>
                       <th className="py-2.5 px-3">Name</th>
                       <th className="py-2.5 px-3">Email</th>
@@ -1407,11 +1407,11 @@ export default function HodView() {
                   </thead>
                   <tbody className="divide-y divide-zinc-800/60">
                     {filteredFaculty.map((f) => (
-                      <tr key={f.id} className="hover:bg-zinc-800/30 transition">
-                        <td className="py-2.5 px-3 font-semibold text-white">{f.full_name}</td>
-                        <td className="py-2.5 px-3 font-mono text-zinc-400">{f.email}</td>
+                      <tr key={f.id} className="hover:bg-zinc-100/30 transition">
+                        <td className="py-2.5 px-3 font-semibold text-zinc-900">{f.full_name}</td>
+                        <td className="py-2.5 px-3 font-mono text-zinc-500">{f.email}</td>
                         <td className="py-2.5 px-3">
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
                             {f.role}
                           </span>
                         </td>
@@ -1419,14 +1419,14 @@ export default function HodView() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setEditModal({ type: "faculty", data: { ...f } })}
-                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                               title="Edit Faculty"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteFaculty(f.id, f.full_name)}
-                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                               title="Delete Faculty"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1441,11 +1441,11 @@ export default function HodView() {
             </div>
 
             {/* Course Allocations Table */}
-            <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-              <h3 className="text-base font-bold text-white">Active Allocations ({allocations.length})</h3>
-              <div className="overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+              <h3 className="text-base font-bold text-zinc-900">Active Allocations ({allocations.length})</h3>
+              <div className="overflow-x-auto rounded-xl border border-zinc-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                  <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                     <tr>
                       <th className="py-2.5 px-3">Faculty</th>
                       <th className="py-2.5 px-3">Course</th>
@@ -1462,18 +1462,18 @@ export default function HodView() {
                       </tr>
                     ) : (
                       allocations.map((a) => (
-                        <tr key={a.allocation_id} className="hover:bg-zinc-800/30 transition">
-                          <td className="py-2.5 px-3 font-semibold text-white">{a.faculty_name}</td>
-                          <td className="py-2.5 px-3 font-mono text-emerald-400">
+                        <tr key={a.allocation_id} className="hover:bg-zinc-100/30 transition">
+                          <td className="py-2.5 px-3 font-semibold text-zinc-900">{a.faculty_name}</td>
+                          <td className="py-2.5 px-3 font-mono text-emerald-700">
                             {a.subject_code} - {a.subject_name}
                           </td>
-                          <td className="py-2.5 px-3 text-zinc-300">
+                          <td className="py-2.5 px-3 text-zinc-700">
                             Sem {a.semester} ({a.section_name})
                           </td>
                           <td className="py-2.5 px-3 text-right">
                             <button
                               onClick={() => handleDeleteAllocation(a.allocation_id)}
-                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                               title="Remove Allocation"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1496,18 +1496,18 @@ export default function HodView() {
       {activeTab === "students" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Enroll Student Form */}
-          <div className="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-zinc-800 pb-3">
-              <Plus className="w-4 h-4 text-emerald-400" />
+          <div className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-zinc-900 border-b border-zinc-200 pb-3">
+              <Plus className="w-4 h-4 text-emerald-700" />
               <span>Enroll New Student</span>
             </div>
             <form onSubmit={handleRegisterStudent} className="space-y-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Target Class Section</label>
+                <label className="block text-xs text-zinc-500 mb-1">Target Class Section</label>
                 <select
                   value={newStdSectionId}
                   onChange={(e) => setNewStdSectionId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 >
                   {classSections.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1518,7 +1518,7 @@ export default function HodView() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs text-zinc-500 mb-1">
                   Roll Number <span className="text-[10px] text-zinc-500 font-normal">(or Reg No)</span>
                 </label>
                 <input
@@ -1526,12 +1526,12 @@ export default function HodView() {
                   placeholder="e.g. 23105129099"
                   value={newStdRoll}
                   onChange={(e) => setNewStdRoll(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs text-zinc-500 mb-1">
                   Registration / Admission ID <span className="text-[10px] text-zinc-500 font-normal">(or Roll No)</span>
                 </label>
                 <input
@@ -1539,18 +1539,18 @@ export default function HodView() {
                   placeholder="e.g. REG-2026-099"
                   value={newStdReg}
                   onChange={(e) => setNewStdReg(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Student Full Name *</label>
+                <label className="block text-xs text-zinc-500 mb-1">Student Full Name *</label>
                 <input
                   type="text"
                   placeholder="e.g. Priya Sharma"
                   value={newStdName}
                   onChange={(e) => setNewStdName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                 />
               </div>
 
@@ -1568,11 +1568,11 @@ export default function HodView() {
           </div>
 
           {/* Students Roster Table */}
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4">
+          <div className="lg:col-span-2 p-6 rounded-2xl bg-white border border-zinc-200 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-white">Student Roster ({filteredStudents.length})</h3>
-                <p className="text-xs text-zinc-400">Manage enrolled students and multi-angle reference facial templates.</p>
+                <h3 className="text-base font-bold text-zinc-900">Student Roster ({filteredStudents.length})</h3>
+                <p className="text-xs text-zinc-500">Manage enrolled students and multi-angle reference facial templates.</p>
               </div>
 
               {/* Filters */}
@@ -1580,7 +1580,7 @@ export default function HodView() {
                 <select
                   value={studentSectionFilter}
                   onChange={(e) => setStudentSectionFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                  className="px-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                 >
                   <option value="all">All Class Sections</option>
                   {classSections.map((sec) => (
@@ -1597,15 +1597,15 @@ export default function HodView() {
                     placeholder="Search Roll, Reg No, Name..."
                     value={studentSearch}
                     onChange={(e) => setStudentSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-zinc-900"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="overflow-x-auto rounded-xl border border-zinc-200">
               <table className="w-full text-left text-xs">
-                <thead className="bg-zinc-800/60 uppercase text-zinc-400 text-[10px] border-b border-zinc-800">
+                <thead className="bg-zinc-100/60 uppercase text-zinc-500 text-[10px] border-b border-zinc-200">
                   <tr>
                     <th className="py-2.5 px-3">Roll / Reg No</th>
                     <th className="py-2.5 px-3">Student Name</th>
@@ -1623,14 +1623,14 @@ export default function HodView() {
                     </tr>
                   ) : (
                     filteredStudents.map((st) => (
-                      <tr key={st.student_id} className="hover:bg-zinc-800/30 transition">
-                        <td className="py-2.5 px-3 font-mono text-white">
+                      <tr key={st.student_id} className="hover:bg-zinc-100/30 transition">
+                        <td className="py-2.5 px-3 font-mono text-zinc-900">
                           <div className="font-bold">{st.roll_number || st.registration_number || "—"}</div>
                           {st.roll_number && st.registration_number && (
-                            <div className="text-[10px] text-zinc-400 font-normal">Reg: {st.registration_number}</div>
+                            <div className="text-[10px] text-zinc-500 font-normal">Reg: {st.registration_number}</div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-zinc-200">
+                        <td className="py-2.5 px-3 font-semibold text-zinc-800">
                           <div className="flex items-center gap-2.5">
                             {st.photo_url ? (
                               <button
@@ -1642,32 +1642,32 @@ export default function HodView() {
                                 <img
                                   src={getMediaUrl(st.photo_url)}
                                   alt={st.full_name}
-                                  className="w-8 h-8 rounded-full object-cover border border-white/10 group-hover:border-emerald-500 transition"
+                                  className="w-8 h-8 rounded-full object-cover border border-zinc-200 group-hover:border-emerald-500 transition"
                                 />
                                 <span className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                                  <Eye className="w-3 h-3 text-white" />
+                                  <Eye className="w-3 h-3 text-zinc-900" />
                                 </span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => openFacesModal(st)}
-                                className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-400 text-xs font-bold hover:border-emerald-500 hover:text-emerald-400 transition cursor-pointer flex-shrink-0"
+                                className="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-300 flex items-center justify-center text-zinc-500 text-xs font-bold hover:border-emerald-500 hover:text-emerald-700 transition cursor-pointer flex-shrink-0"
                                 title="No photo enrolled. Click to upload."
                               >
                                 {st.full_name.charAt(0).toUpperCase()}
                               </button>
                             )}
                             <div>
-                              <div className="text-white font-medium">{st.full_name}</div>
+                              <div className="text-zinc-900 font-medium">{st.full_name}</div>
                               <div className="text-[10px] text-zinc-500 flex items-center gap-1.5">
                                 {st.face_count > 0 ? (
-                                  <span className="text-emerald-400 flex items-center gap-1">
+                                  <span className="text-emerald-700 flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                     {st.face_count} photo{st.face_count > 1 ? "s" : ""}
                                   </span>
                                 ) : (
-                                  <span className="text-amber-400/80 flex items-center gap-1">
+                                  <span className="text-amber-700/80 flex items-center gap-1">
                                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                                     No photo
                                   </span>
@@ -1676,13 +1676,13 @@ export default function HodView() {
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-zinc-400">
+                        <td className="py-2.5 px-3 text-zinc-500">
                           {st.section_name || "Unassigned"}
                         </td>
                         <td className="py-2.5 px-3">
                           <button
                             onClick={() => openFacesModal(st)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs text-emerald-400 font-mono transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-700 border border-zinc-300 text-xs text-emerald-700 font-mono transition cursor-pointer"
                           >
                             <Camera className="w-3.5 h-3.5" />
                             <span>{st.face_count} photo(s)</span>
@@ -1692,14 +1692,14 @@ export default function HodView() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setEditModal({ type: "student", data: { ...st } })}
-                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-400 hover:text-white transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                               title="Edit Student"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteStudent(st.student_id, st.full_name)}
-                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                               title="Delete Student"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1720,15 +1720,15 @@ export default function HodView() {
       {/* UNIVERSAL EDIT MODAL                                           */}
       {/* ============================================================== */}
       {editModal.type && editModal.data && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-white capitalize">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200" onClick={() => setEditModal({ type: null, data: null })}>
+          <div className="bg-white border border-zinc-300 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+              <h3 className="text-base font-bold text-zinc-900 capitalize">
                 Edit {editModal.type === "class" ? "Class Section" : editModal.type}
               </h3>
               <button
                 onClick={() => setEditModal({ type: null, data: null })}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg"
+                className="text-zinc-500 hover:text-zinc-900 p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1738,7 +1738,7 @@ export default function HodView() {
             {editModal.type === "dept" && (
               <form onSubmit={handleUpdateDept} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Code</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Code</label>
                   <input
                     type="text"
                     value={editModal.data.code}
@@ -1748,11 +1748,11 @@ export default function HodView() {
                         data: { ...editModal.data, code: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Name</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Name</label>
                   <input
                     type="text"
                     value={editModal.data.name}
@@ -1762,14 +1762,14 @@ export default function HodView() {
                         data: { ...editModal.data, name: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
                   <button
                     type="button"
                     onClick={() => setEditModal({ type: null, data: null })}
-                    className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900"
                   >
                     Cancel
                   </button>
@@ -1787,7 +1787,7 @@ export default function HodView() {
             {editModal.type === "class" && (
               <form onSubmit={handleUpdateClass} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Department</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Department</label>
                   <select
                     value={editModal.data.department_id}
                     onChange={(e) =>
@@ -1796,7 +1796,7 @@ export default function HodView() {
                         data: { ...editModal.data, department_id: Number(e.target.value) },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -1807,7 +1807,7 @@ export default function HodView() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Semester</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Semester</label>
                     <input
                       type="number"
                       min={1}
@@ -1819,11 +1819,11 @@ export default function HodView() {
                           data: { ...editModal.data, semester: Number(e.target.value) },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Section</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Section</label>
                     <input
                       type="text"
                       value={editModal.data.section_name}
@@ -1833,12 +1833,12 @@ export default function HodView() {
                           data: { ...editModal.data, section_name: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Academic Year</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Academic Year</label>
                   <input
                     type="text"
                     value={editModal.data.academic_year}
@@ -1848,7 +1848,7 @@ export default function HodView() {
                         data: { ...editModal.data, academic_year: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-1">
@@ -1862,17 +1862,17 @@ export default function HodView() {
                         data: { ...editModal.data, is_active: e.target.checked },
                       })
                     }
-                    className="rounded bg-zinc-800 border-zinc-700 text-emerald-600 focus:ring-0"
+                    className="rounded bg-zinc-100 border-zinc-300 text-emerald-600 focus:ring-0"
                   />
-                  <label htmlFor="edit-class-active" className="text-xs text-zinc-300">
+                  <label htmlFor="edit-class-active" className="text-xs text-zinc-700">
                     Active Semester
                   </label>
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
                   <button
                     type="button"
                     onClick={() => setEditModal({ type: null, data: null })}
-                    className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900"
                   >
                     Cancel
                   </button>
@@ -1890,7 +1890,7 @@ export default function HodView() {
             {editModal.type === "subject" && (
               <form onSubmit={handleUpdateSubject} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Subject Code</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Subject Code</label>
                   <input
                     type="text"
                     value={editModal.data.code}
@@ -1900,11 +1900,11 @@ export default function HodView() {
                         data: { ...editModal.data, code: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Subject Name</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Subject Name</label>
                   <input
                     type="text"
                     value={editModal.data.name}
@@ -1914,11 +1914,11 @@ export default function HodView() {
                         data: { ...editModal.data, name: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Department</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Department</label>
                   <select
                     value={editModal.data.department_id}
                     onChange={(e) =>
@@ -1927,7 +1927,7 @@ export default function HodView() {
                         data: { ...editModal.data, department_id: Number(e.target.value) },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -1938,7 +1938,7 @@ export default function HodView() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Scheme</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Scheme</label>
                     <input
                       type="text"
                       value={editModal.data.scheme_version}
@@ -1948,11 +1948,11 @@ export default function HodView() {
                           data: { ...editModal.data, scheme_version: e.target.value },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Credits</label>
+                    <label className="block text-xs text-zinc-500 mb-1">Credits</label>
                     <input
                       type="number"
                       min={1}
@@ -1964,15 +1964,15 @@ export default function HodView() {
                           data: { ...editModal.data, credits: Number(e.target.value) },
                         })
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                     />
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
                   <button
                     type="button"
                     onClick={() => setEditModal({ type: null, data: null })}
-                    className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900"
                   >
                     Cancel
                   </button>
@@ -1990,7 +1990,7 @@ export default function HodView() {
             {editModal.type === "faculty" && (
               <form onSubmit={handleUpdateFaculty} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Full Name</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Full Name</label>
                   <input
                     type="text"
                     value={editModal.data.full_name}
@@ -2000,11 +2000,11 @@ export default function HodView() {
                         data: { ...editModal.data, full_name: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Email</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Email</label>
                   <input
                     type="email"
                     value={editModal.data.email}
@@ -2014,11 +2014,11 @@ export default function HodView() {
                         data: { ...editModal.data, email: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Role</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Role</label>
                   <select
                     value={editModal.data.role}
                     onChange={(e) =>
@@ -2027,17 +2027,17 @@ export default function HodView() {
                         data: { ...editModal.data, role: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     <option value="FACULTY">Faculty</option>
                     <option value="HOD">HOD</option>
                   </select>
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
                   <button
                     type="button"
                     onClick={() => setEditModal({ type: null, data: null })}
-                    className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900"
                   >
                     Cancel
                   </button>
@@ -2055,7 +2055,7 @@ export default function HodView() {
             {editModal.type === "student" && (
               <form onSubmit={handleUpdateStudent} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">
+                  <label className="block text-xs text-zinc-500 mb-1">
                     Roll Number <span className="text-[10px] text-zinc-500 font-normal">(or Reg No)</span>
                   </label>
                   <input
@@ -2067,11 +2067,11 @@ export default function HodView() {
                         data: { ...editModal.data, roll_number: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">
+                  <label className="block text-xs text-zinc-500 mb-1">
                     Registration / Admission ID <span className="text-[10px] text-zinc-500 font-normal">(or Roll No)</span>
                   </label>
                   <input
@@ -2083,11 +2083,11 @@ export default function HodView() {
                         data: { ...editModal.data, registration_number: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Student Name *</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Student Name *</label>
                   <input
                     type="text"
                     value={editModal.data.full_name}
@@ -2097,14 +2097,14 @@ export default function HodView() {
                         data: { ...editModal.data, full_name: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   />
                 </div>
                 <p className="text-[10px] text-zinc-500">
                   * Note: At least one identifier (Roll No or Registration No) must remain.
                 </p>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Class Section</label>
+                  <label className="block text-xs text-zinc-500 mb-1">Class Section</label>
                   <select
                     value={editModal.data.class_section_id || ""}
                     onChange={(e) =>
@@ -2113,7 +2113,7 @@ export default function HodView() {
                         data: { ...editModal.data, class_section_id: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-zinc-300 text-zinc-900 text-xs"
                   >
                     <option value="">-- No Class Section --</option>
                     {classSections.map((sec) => (
@@ -2123,11 +2123,11 @@ export default function HodView() {
                     ))}
                   </select>
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
                   <button
                     type="button"
                     onClick={() => setEditModal({ type: null, data: null })}
-                    className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs text-zinc-500 hover:text-zinc-900"
                   >
                     Cancel
                   </button>
@@ -2148,21 +2148,21 @@ export default function HodView() {
       {/* STUDENT REFERENCE FACE BIOMETRICS MODAL                        */}
       {/* ============================================================== */}
       {viewFacesStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-end animate-in fade-in duration-200" onClick={() => setEditModal({ type: null, data: null })}>
+          <div className="w-full max-w-2xl h-full bg-white border-l border-zinc-200 shadow-2xl p-6 space-y-5 overflow-y-auto animate-in slide-in-from-right duration-300 flex flex-col justify-between" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
                   <Camera className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <h3 className="text-base font-bold text-zinc-900 flex items-center gap-2">
                     <span>Reference Portraits: {viewFacesStudent.full_name}</span>
                   </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 mt-0.5">
                     {viewFacesStudent.roll_number && <span>Roll: {viewFacesStudent.roll_number} &bull; </span>}
                     {viewFacesStudent.registration_number && <span>Reg: {viewFacesStudent.registration_number} &bull; </span>}
-                    <span className="text-emerald-400 font-medium">{studentFaceList.length} enrolled photo{studentFaceList.length !== 1 ? "s" : ""}</span>
+                    <span className="text-emerald-700 font-medium">{studentFaceList.length} enrolled photo{studentFaceList.length !== 1 ? "s" : ""}</span>
                   </p>
                 </div>
               </div>
@@ -2171,31 +2171,31 @@ export default function HodView() {
                   setViewFacesStudent(null);
                   setFaceUploadFile(null);
                 }}
-                className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer"
+                className="text-zinc-500 hover:text-zinc-900 p-1.5 rounded-lg hover:bg-zinc-100 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Upload New Reference Face Photo */}
-            <form onSubmit={handleUploadFaceForStudent} className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800 space-y-3">
+            <form onSubmit={handleUploadFaceForStudent} className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-zinc-200">
+                <label className="text-xs font-semibold text-zinc-800">
                   Enroll New Face Photo (Single Person Portrait)
                 </label>
                 <span className="text-[10px] text-zinc-500">Supports front or angled portraits</span>
               </div>
 
               {faceUploadPreviewUrl ? (
-                <div className="flex items-center gap-3 p-3 rounded-xl bg-zinc-900/80 border border-zinc-700/60">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-300">
                   <img
                     src={faceUploadPreviewUrl}
                     alt="Upload preview"
                     className="w-14 h-14 rounded-xl object-cover border border-emerald-500/40"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-white truncate">{faceUploadFile?.name}</p>
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="text-xs font-medium text-zinc-900 truncate">{faceUploadFile?.name}</p>
+                    <p className="text-[10px] text-zinc-500">
                       {faceUploadFile ? (faceUploadFile.size / 1024).toFixed(1) : 0} KB &bull; Ready to enroll
                     </p>
                   </div>
@@ -2203,7 +2203,7 @@ export default function HodView() {
                     <button
                       type="button"
                       onClick={() => setFaceUploadFile(null)}
-                      className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-700 text-zinc-700 text-xs font-medium cursor-pointer"
                     >
                       Clear
                     </button>
@@ -2223,7 +2223,7 @@ export default function HodView() {
                     type="file"
                     accept="image/*"
                     onChange={(e) => setFaceUploadFile(e.target.files ? e.target.files[0] : null)}
-                    className="w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200 file:text-xs hover:file:bg-zinc-700 cursor-pointer"
+                    className="w-full text-xs text-zinc-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-100 file:text-zinc-800 file:text-xs hover:file:bg-zinc-700 cursor-pointer"
                   />
                   <button
                     type="submit"
@@ -2240,7 +2240,7 @@ export default function HodView() {
             {/* Stored Face Portraits List */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-zinc-300">
+                <span className="text-xs font-semibold text-zinc-700">
                   Enrolled Biometric Reference Photos ({studentFaceList.length})
                 </span>
                 <span className="text-[10px] text-zinc-500">
@@ -2249,9 +2249,9 @@ export default function HodView() {
               </div>
 
               {studentFaceList.length === 0 ? (
-                <div className="p-8 text-center text-xs text-zinc-500 bg-zinc-950/40 rounded-xl border border-zinc-800/80">
+                <div className="p-8 text-center text-xs text-zinc-500 bg-zinc-50 rounded-xl border border-zinc-200">
                   <Camera className="w-8 h-8 text-zinc-700 mx-auto mb-2" />
-                  <p className="font-medium text-zinc-400">No facial reference photos uploaded yet.</p>
+                  <p className="font-medium text-zinc-500">No facial reference photos uploaded yet.</p>
                   <p className="text-[11px] text-zinc-500 mt-1">
                     Upload a portrait photo above so this student can be recognized during attendance scans.
                   </p>
@@ -2261,7 +2261,7 @@ export default function HodView() {
                   {studentFaceList.map((f, i) => (
                     <div
                       key={f.id}
-                      className="p-2.5 rounded-2xl bg-zinc-950/70 border border-zinc-800 hover:border-zinc-700/80 transition flex flex-col justify-between space-y-2 group"
+                      className="p-2.5 rounded-2xl bg-zinc-50 border border-zinc-200 hover:border-zinc-300 transition flex flex-col justify-between space-y-2 group"
                     >
                       {/* Image Thumbnail with Overlay */}
                       <div
@@ -2273,25 +2273,25 @@ export default function HodView() {
                             id: f.id,
                           })
                         }
-                        className="relative aspect-[4/3] rounded-xl overflow-hidden bg-black/50 border border-white/[0.08] cursor-pointer group-hover:border-emerald-500/40 transition"
+                        className="relative aspect-[4/3] rounded-xl overflow-hidden bg-black/50 border border-zinc-200 cursor-pointer group-hover:border-emerald-500/40 transition"
                       >
                         <img
                           src={getMediaUrl(f.photo_path)}
                           alt={`Template #${i + 1}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                         />
-                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono text-emerald-400 font-bold border border-white/10">
+                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-mono text-emerald-700 font-bold border border-zinc-200">
                           #{i + 1}
                         </span>
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition gap-2">
-                          <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-sm text-white" title="Enlarge preview">
+                          <span className="p-1.5 rounded-lg bg-white/20 backdrop-blur-sm text-zinc-900" title="Enlarge preview">
                             <Eye className="w-4 h-4" />
                           </span>
                         </div>
                       </div>
 
                       {/* Card Footer with Details & Actions */}
-                      <div className="flex items-center justify-between pt-1 border-t border-zinc-800/80 text-[11px]">
+                      <div className="flex items-center justify-between pt-1 border-t border-zinc-200 text-[11px]">
                         <span className="text-zinc-500 text-[10px]">
                           {new Date(f.created_at).toLocaleDateString()}
                         </span>
@@ -2307,7 +2307,7 @@ export default function HodView() {
                                 id: f.id,
                               })
                             }
-                            className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white transition cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
                             title="Preview photo"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -2315,13 +2315,13 @@ export default function HodView() {
 
                           {/* Change / Replace Photo Button */}
                           <label
-                            className={`p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-emerald-400 transition cursor-pointer relative ${
+                            className={`p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 hover:text-emerald-700 transition cursor-pointer relative ${
                               replacingFaceId === f.id ? "opacity-50 pointer-events-none" : ""
                             }`}
                             title="Change / Replace photo"
                           >
                             {replacingFaceId === f.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
                             ) : (
                               <RefreshCw className="w-3.5 h-3.5" />
                             )}
@@ -2342,7 +2342,7 @@ export default function HodView() {
                           <button
                             type="button"
                             onClick={() => handleDeleteFace(f.id)}
-                            className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-500 hover:text-rose-700 transition cursor-pointer"
                             title="Remove photo"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2355,14 +2355,14 @@ export default function HodView() {
               )}
             </div>
 
-            <div className="pt-2 border-t border-zinc-800 text-right">
+            <div className="pt-2 border-t border-zinc-200 text-right">
               <button
                 type="button"
                 onClick={() => {
                   setViewFacesStudent(null);
                   setFaceUploadFile(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-700 text-zinc-900 text-xs font-semibold cursor-pointer"
               >
                 Done
               </button>
@@ -2380,26 +2380,26 @@ export default function HodView() {
           onClick={() => setPreviewImageModal(null)}
         >
           <div
-            className="bg-zinc-900 border border-zinc-700/80 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl relative"
+            className="bg-white border border-zinc-300 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
+            <div className="flex items-center justify-between pb-2 border-b border-zinc-200">
               <div>
-                <h4 className="text-sm font-bold text-white">{previewImageModal.title}</h4>
+                <h4 className="text-sm font-bold text-zinc-900">{previewImageModal.title}</h4>
                 {previewImageModal.subtitle && (
-                  <p className="text-xs text-zinc-400">{previewImageModal.subtitle}</p>
+                  <p className="text-xs text-zinc-500">{previewImageModal.subtitle}</p>
                 )}
               </div>
               <button
                 onClick={() => setPreviewImageModal(null)}
-                className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition cursor-pointer"
+                className="text-zinc-500 hover:text-zinc-900 p-1 rounded-lg hover:bg-zinc-100 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* High Res Image Display */}
-            <div className="relative rounded-xl overflow-hidden bg-black/70 border border-white/10 flex items-center justify-center min-h-[260px] max-h-[65vh]">
+            <div className="relative rounded-xl overflow-hidden bg-black/70 border border-zinc-200 flex items-center justify-center min-h-[260px] max-h-[65vh]">
               <img
                 src={previewImageModal.url}
                 alt={previewImageModal.title}
@@ -2408,11 +2408,11 @@ export default function HodView() {
             </div>
 
             {/* Actions Footer */}
-            <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
+            <div className="flex items-center justify-between pt-2 border-t border-zinc-200">
               <div className="flex items-center gap-2">
                 {previewImageModal.id && (
                   <>
-                    <label className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-medium transition cursor-pointer flex items-center gap-1.5">
+                    <label className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-700 text-zinc-800 hover:text-zinc-900 text-xs font-medium transition cursor-pointer flex items-center gap-1.5">
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>Change Photo</span>
                       <input
@@ -2434,7 +2434,7 @@ export default function HodView() {
                           handleDeleteFace(previewImageModal.id);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-medium transition cursor-pointer flex items-center gap-1.5 border border-rose-500/20"
+                      className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-500/20 text-rose-300 text-xs font-medium transition cursor-pointer flex items-center gap-1.5 border border-rose-200"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remove</span>
@@ -2446,7 +2446,7 @@ export default function HodView() {
               <button
                 type="button"
                 onClick={() => setPreviewImageModal(null)}
-                className="px-4 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-700 text-zinc-900 text-xs font-semibold cursor-pointer"
               >
                 Close
               </button>

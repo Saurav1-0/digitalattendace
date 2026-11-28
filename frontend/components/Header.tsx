@@ -17,20 +17,20 @@ export default function Header() {
   ];
 
   return (
-    <header className="border-b border-white/[0.08] bg-[#09090b]/85 backdrop-blur-xl sticky top-0 z-50 transition-colors">
+    <header className="border-b border-zinc-200 bg-white/95 backdrop-blur-xl sticky top-0 z-40 transition-colors shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/30 group-hover:scale-105 transition-transform">
             <CheckSquare className="w-4 h-4 stroke-[2.5]" />
           </div>
-          <span className="text-sm sm:text-base font-bold text-white tracking-tight group-hover:text-indigo-300 transition-colors">
+          <span className="text-sm sm:text-base font-bold text-zinc-900 tracking-tight group-hover:text-indigo-600 transition-colors">
             Digital Attendance
           </span>
         </Link>
 
         {/* Role Navigation */}
-        <nav className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] text-xs">
+        <nav className="flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200/80 text-xs">
           {navItems.map((item) => {
             const isActive =
               item.href === "/"
@@ -43,8 +43,8 @@ export default function Header() {
                 href={item.href}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                   isActive
-                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30 font-semibold"
-                    : "text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+                    ? "bg-white text-indigo-700 shadow-xs font-bold border border-zinc-200/60"
+                    : "text-zinc-600 hover:text-zinc-950 hover:bg-white/60"
                 }`}
               >
                 {item.icon}

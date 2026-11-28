@@ -176,14 +176,74 @@ export interface StudentSubjectSummary {
   attendance_percentage: number;
 }
 
+export interface StudentSessionLog {
+  session_id: string;
+  date: string;
+  subject_code: string;
+  subject_name: string;
+  faculty_name: string;
+  session_number: number;
+  attendance_weight: number;
+  status: string;
+}
+
 export interface StudentReport {
   student_id: string;
   roll_number?: string | null;
   registration_number?: string | null;
   full_name: string;
+  college_name?: string | null;
+  department_name?: string | null;
+  section_name?: string | null;
   subjects: StudentSubjectSummary[];
   overall_percentage: number;
+  total_attended?: number;
+  total_conducted?: number;
   photo_url?: string | null;
+  recent_sessions?: StudentSessionLog[];
+}
+
+export interface SubjectOverviewStat {
+  subject_id: number;
+  subject_code: string;
+  subject_name: string;
+  faculty_name: string;
+  total_sessions: number;
+  total_conducted_weight: number;
+  average_attendance: number;
+}
+
+export interface StudentOverviewStat {
+  student_id: string;
+  roll_number?: string | null;
+  registration_number?: string | null;
+  full_name: string;
+  overall_percentage: number;
+  total_attended: number;
+  total_conducted: number;
+  is_defaulter: boolean;
+  subject_percentages: Record<string, number>;
+}
+
+export interface SectionOverviewReport {
+  class_section_id: string;
+  section_name: string;
+  department_name: string;
+  college_name: string;
+  total_students: number;
+  total_sessions_conducted: number;
+  overall_attendance_average: number;
+  eligible_count: number;
+  defaulter_count: number;
+  subjects: SubjectOverviewStat[];
+  students: StudentOverviewStat[];
+  daily_trends: { date: string; present_pct: number; sessions_count: number }[];
+  distribution: {
+    gte_85: number;
+    gte_75_lt_85: number;
+    gte_60_lt_75: number;
+    lt_60: number;
+  };
 }
 
 // ----------------- API Methods -----------------
@@ -287,6 +347,14 @@ export async function fetchStudentReport(registrationNumber: string): Promise<St
     if (res.status === 404) throw new Error("Student not found");
     throw new Error("Failed to fetch student report");
   }
+  return res.json();
+}
+
+export async function fetchSectionOverviewReport(
+  classSectionId: string
+): Promise<SectionOverviewReport> {
+  const res = await fetch(`${API_BASE}/reports/section/${classSectionId}/overview`);
+  if (!res.ok) throw new Error("Failed to load section overview report");
   return res.json();
 }
 

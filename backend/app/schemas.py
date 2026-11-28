@@ -256,11 +256,62 @@ class StudentSubjectSummary(BaseModel):
     total_classes_conducted: int
     attendance_percentage: float
 
+class StudentSessionLog(BaseModel):
+    session_id: str
+    date: date
+    subject_code: str
+    subject_name: str
+    faculty_name: str
+    session_number: int
+    attendance_weight: int
+    status: str
+
 class StudentReportResponse(BaseModel):
     student_id: str
     roll_number: Optional[str] = None
     registration_number: Optional[str] = None
     full_name: str
+    college_name: Optional[str] = None
+    department_name: Optional[str] = None
+    section_name: Optional[str] = None
     subjects: List[StudentSubjectSummary]
     overall_percentage: float
+    total_attended: int = 0
+    total_conducted: int = 0
     photo_url: Optional[str] = None
+    recent_sessions: List[StudentSessionLog] = []
+
+class SubjectOverviewStat(BaseModel):
+    subject_id: int
+    subject_code: str
+    subject_name: str
+    faculty_name: str
+    total_sessions: int
+    total_conducted_weight: int
+    average_attendance: float
+
+class StudentOverviewStat(BaseModel):
+    student_id: str
+    roll_number: Optional[str] = None
+    registration_number: Optional[str] = None
+    full_name: str
+    overall_percentage: float
+    total_attended: int
+    total_conducted: int
+    is_defaulter: bool
+    subject_percentages: dict
+
+class SectionOverviewReportResponse(BaseModel):
+    class_section_id: str
+    section_name: str
+    department_name: str
+    college_name: str
+    total_students: int
+    total_sessions_conducted: int
+    overall_attendance_average: float
+    eligible_count: int
+    defaulter_count: int
+    subjects: List[SubjectOverviewStat]
+    students: List[StudentOverviewStat]
+    daily_trends: List[dict]
+    distribution: dict
