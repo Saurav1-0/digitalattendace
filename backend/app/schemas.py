@@ -206,6 +206,15 @@ class SessionRecordDetail(BaseModel):
     class Config:
         from_attributes = True
 
+class SessionPhotoResponse(BaseModel):
+    id: str
+    photo_order: int
+    raw_image_path: str
+    annotated_image_path: Optional[str] = None
+    faces_detected: int
+    class Config:
+        from_attributes = True
+
 class SessionHistoryItem(BaseModel):
     session_id: str
     session_date: date
@@ -216,6 +225,7 @@ class SessionHistoryItem(BaseModel):
     present_count: int
     absent_count: int
     total_enrolled: int
+    photos: List[SessionPhotoResponse] = []
     records: List[SessionRecordDetail]
 
 class SessionConfirmRequest(BaseModel):

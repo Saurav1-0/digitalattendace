@@ -298,6 +298,16 @@ def get_session_history(
                 max_confidence=rec.max_confidence,
                 is_manually_edited=rec.is_manually_edited
             ))
+        photos = []
+        for p in s.photos:
+            photos.append(schemas.SessionPhotoResponse(
+                id=p.id,
+                photo_order=p.photo_order,
+                raw_image_path=p.raw_image_path,
+                annotated_image_path=p.annotated_image_path,
+                faces_detected=p.faces_detected or 0
+            ))
+
         results.append(schemas.SessionHistoryItem(
             session_id=s.id,
             session_date=s.session_date,
@@ -308,6 +318,7 @@ def get_session_history(
             present_count=present_c,
             absent_count=absent_c,
             total_enrolled=len(records),
+            photos=photos,
             records=records
         ))
     return results

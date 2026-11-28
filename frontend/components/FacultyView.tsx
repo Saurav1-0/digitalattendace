@@ -21,6 +21,8 @@ import {
   Sparkles,
   ArrowLeft,
   BookOpen,
+  Eye,
+  Maximize2,
 } from "lucide-react";
 import {
   FacultyAllocation,
@@ -36,6 +38,7 @@ import {
   fetchSessionHistory,
   fetchColleges,
   FacultyUser,
+  getMediaUrl,
 } from "../lib/api";
 import AttendanceReviewModal from "./AttendanceReviewModal";
 
@@ -85,6 +88,12 @@ export default function FacultyView() {
   // Review Modal State
   const [activeSessionSummary, setActiveSessionSummary] = useState<SessionSummaryResponse | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Photo Viewer Modals State
+  const [viewingPhotosSession, setViewingPhotosSession] = useState<SessionHistoryItem | null>(null);
+  const [activePhotoTab, setActivePhotoTab] = useState<"annotated" | "raw">("annotated");
+  const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
+  const [previewUploadFile, setPreviewUploadFile] = useState<{ file: File; url: string; index: number } | null>(null);
 
   // Helper to dynamically keep URL in sync
   const updateUrlParams = (updates: {
@@ -833,8 +842,22 @@ export default function FacultyView() {
                             )}
                           </div>
 
-                          {/* Quick Counters */}
+                          {/* Quick Counters & Photos Button */}
                           <div className="flex items-center gap-1.5 flex-wrap">
+                            {session.photos && session.photos.length > 0 && (
+                              <button
+                                onClick={() => {
+                                  setViewingPhotosSession(session);
+                                  setActivePhotoTab("annotated");
+                                  setSelectedPhotoIdx(0);
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition cursor-pointer"
+                                title="View classroom photos and AI detection boxes"
+                              >
+                                <Camera className="w-3.5 h-3.5 text-indigo-400" />
+                                <span>Class Photos ({session.photos.length})</span>
+                              </button>
+                            )}
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-white/[0.04] text-zinc-300 border border-white/[0.08]">
                               Total: <strong>{total}</strong>
                             </span>
@@ -1022,24 +1045,46 @@ export default function FacultyView() {
 
                 {/* Selected File Badges / Previews */}
                 {selectedFiles.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                    {selectedFiles.map((file, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-between text-xs"
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <FileImage className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
-                          <span className="truncate text-zinc-300 font-mono text-[11px]">{file.name}</span>
-                        </div>
-                        <button
-                          onClick={() => removeFile(idx)}
-                          className="text-zinc-500 hover:text-rose-400 p-0.5 rounded cursor-pointer"
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                    {selectedFiles.map((file, idx) => {
+                      const objectUrl = URL.createObjectURL(file);
+                      return (
+                        <div
+                          key={idx}
+                          className="group relative rounded-xl overflow-hidden border border-white/[0.08] bg-zinc-900/60 aspect-video flex flex-col justify-end"
                         >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                          <img
+                            src={objectUrl}
+                            alt={`Classroom Angle ${idx + 1}`}
+                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+                          <div className="relative p-2 flex items-center justify-between z-10">
+                            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/60 text-indigo-300 border border-white/10">
+                              Angle #{idx + 1}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewUploadFile({ file, url: objectUrl, index: idx })}
+                                className="p-1 rounded-md bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white transition cursor-pointer"
+                                title="Enlarge preview"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeFile(idx)}
+                                className="p-1 rounded-md bg-black/60 hover:bg-rose-600/80 text-zinc-300 hover:text-white transition cursor-pointer"
+                                title="Remove photo"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1098,6 +1143,187 @@ export default function FacultyView() {
           onConfirm={handleConfirmAttendance}
           onCancel={() => setActiveSessionSummary(null)}
         />
+      )}
+
+      {/* Uploaded File Fullscreen Preview Modal */}
+      {previewUploadFile && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={() => setPreviewUploadFile(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full bg-zinc-950 border border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-zinc-900/60">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-600/30 text-indigo-300 border border-indigo-500/30">
+                  Angle #{previewUploadFile.index + 1}
+                </span>
+                <span className="text-sm font-medium text-white truncate max-w-md">
+                  {previewUploadFile.file.name}
+                </span>
+                <span className="text-xs text-zinc-400">
+                  ({(previewUploadFile.file.size / (1024 * 1024)).toFixed(2)} MB)
+                </span>
+              </div>
+              <button
+                onClick={() => setPreviewUploadFile(null)}
+                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-3 bg-black flex items-center justify-center max-h-[75vh] overflow-hidden">
+              <img
+                src={previewUploadFile.url}
+                alt="Enlarged Classroom Preview"
+                className="max-h-[72vh] w-auto object-contain rounded-lg shadow-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Historical Session Photos Modal */}
+      {viewingPhotosSession && viewingPhotosSession.photos && viewingPhotosSession.photos.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={() => setViewingPhotosSession(null)}
+        >
+          <div
+            className="relative max-w-5xl w-full bg-zinc-950 border border-white/10 rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-4 border-b border-white/10 flex items-center justify-between bg-zinc-900/60 flex-wrap gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-indigo-400" />
+                  <h3 className="text-sm font-semibold text-white">
+                    Class Attendance Evidence Photos
+                  </h3>
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.06] text-zinc-300">
+                    {viewingPhotosSession.session_date}
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Inspection of submitted multi-angle classroom photos and AI face detection overlays
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Switcher: Annotated vs Raw */}
+                <div className="flex rounded-lg bg-zinc-900 border border-white/10 p-0.5 text-xs">
+                  <button
+                    onClick={() => setActivePhotoTab("annotated")}
+                    className={`px-3 py-1 rounded-md font-medium transition cursor-pointer ${
+                      activePhotoTab === "annotated"
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    AI Detection Boxes
+                  </button>
+                  <button
+                    onClick={() => setActivePhotoTab("raw")}
+                    className={`px-3 py-1 rounded-md font-medium transition cursor-pointer ${
+                      activePhotoTab === "raw"
+                        ? "bg-indigo-600 text-white shadow-sm"
+                        : "text-zinc-400 hover:text-white"
+                    }`}
+                  >
+                    Original Raw Photo
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => setViewingPhotosSession(null)}
+                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Sub-bar: Angle Selector and Info */}
+            <div className="px-4 py-2 border-b border-white/[0.06] bg-zinc-900/30 flex items-center justify-between flex-wrap gap-2 text-xs">
+              <div className="flex items-center gap-1.5">
+                <span className="text-zinc-400 font-medium mr-1">Camera Angles:</span>
+                {viewingPhotosSession.photos.map((p, pIdx) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setSelectedPhotoIdx(pIdx)}
+                    className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer flex items-center gap-1 ${
+                      selectedPhotoIdx === pIdx
+                        ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-bold"
+                        : "bg-white/[0.04] text-zinc-400 hover:text-zinc-200 border border-white/[0.06]"
+                    }`}
+                  >
+                    <span>Angle #{p.photo_order || pIdx + 1}</span>
+                    <span className="text-[10px] text-zinc-400">({p.faces_detected} faces)</span>
+                  </button>
+                ))}
+              </div>
+
+              {viewingPhotosSession.photos[selectedPhotoIdx] && (
+                <div className="flex items-center gap-3 text-zinc-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold">
+                    <Check className="w-3 h-3" />
+                    {viewingPhotosSession.photos[selectedPhotoIdx].faces_detected} Faces Detected
+                  </span>
+                  {(() => {
+                    const currentPhoto = viewingPhotosSession.photos[selectedPhotoIdx];
+                    const photoPath =
+                      activePhotoTab === "annotated" && currentPhoto.annotated_image_path
+                        ? currentPhoto.annotated_image_path
+                        : currentPhoto.raw_image_path;
+                    const fullUrl = getMediaUrl(photoPath);
+                    return fullUrl ? (
+                      <a
+                        href={fullUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 underline font-medium"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        Full Resolution
+                      </a>
+                    ) : null;
+                  })()}
+                </div>
+              )}
+            </div>
+
+            {/* Photo Display Viewport */}
+            <div className="p-4 bg-black flex items-center justify-center min-h-[420px] max-h-[72vh] overflow-auto">
+              {(() => {
+                const currentPhoto = viewingPhotosSession.photos[selectedPhotoIdx] || viewingPhotosSession.photos[0];
+                if (!currentPhoto) return <div className="text-zinc-500 text-xs">No photo available</div>;
+
+                const photoPath =
+                  activePhotoTab === "annotated" && currentPhoto.annotated_image_path
+                    ? currentPhoto.annotated_image_path
+                    : currentPhoto.raw_image_path;
+                const fullUrl = getMediaUrl(photoPath);
+
+                if (!fullUrl) {
+                  return <div className="text-zinc-500 text-xs">Photo URL not found</div>;
+                }
+
+                return (
+                  <div className="relative group max-w-full">
+                    <img
+                      src={fullUrl}
+                      alt={`Class Session Angle ${selectedPhotoIdx + 1}`}
+                      className="max-h-[68vh] w-auto object-contain rounded-xl border border-white/10 shadow-2xl"
+                    />
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     # App
     PROJECT_NAME: str = "FaceMatch Digital Attendance API"
-    VERSION: str = "1.0.0"
+    VERSION: str = "1.0.1"
     API_V1_STR: str = "/api"
 
     # Database: Supports cloud PostgreSQL via DATABASE_URL or defaults to local SQLite

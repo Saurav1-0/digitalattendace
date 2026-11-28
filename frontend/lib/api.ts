@@ -128,6 +128,14 @@ export interface SessionRecordDetail {
   is_manually_edited: boolean;
 }
 
+export interface SessionPhotoItem {
+  id: string;
+  photo_order: number;
+  raw_image_path: string;
+  annotated_image_path?: string | null;
+  faces_detected: number;
+}
+
 export interface SessionHistoryItem {
   session_id: string;
   session_date: string;
@@ -138,6 +146,7 @@ export interface SessionHistoryItem {
   present_count: number;
   absent_count: number;
   total_enrolled: number;
+  photos?: SessionPhotoItem[];
   records: SessionRecordDetail[];
 }
 
