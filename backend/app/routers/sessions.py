@@ -20,6 +20,27 @@ def _format_ordinal(n: int) -> str:
     return f"{n}{suffix}"
 
 
+def _resequence_day_sessions(db: Session, allocation_id: str, target_date: date):
+    """Keeps session_number_of_day contiguous (1, 2, 3...) ordered chronologically."""
+    day_sessions = (
+        db.query(models.AttendanceSession)
+        .filter(
+            models.AttendanceSession.allocation_id == allocation_id,
+            models.AttendanceSession.session_date == target_date
+        )
+        .order_by(models.AttendanceSession.marked_at.asc())
+        .all()
+    )
+    changed = False
+    for idx, s in enumerate(day_sessions, start=1):
+        if s.session_number_of_day != idx:
+            s.session_number_of_day = idx
+            changed = True
+    if changed:
+        db.commit()
+    return day_sessions
+
+
 @router.post("/check", response_model=schemas.SessionCheckResponse)
 def check_session_duplicate(
     req: schemas.SessionCheckRequest,
@@ -31,19 +52,11 @@ def check_session_duplicate(
     """
     target_date = req.session_date or today_ist()
 
-    existing_sessions = (
-        db.query(models.AttendanceSession)
-        .filter(
-            models.AttendanceSession.allocation_id == req.allocation_id,
-            models.AttendanceSession.session_date == target_date
-        )
-        .all()
-    )
+    existing_sessions = _resequence_day_sessions(db, req.allocation_id, target_date)
 
     count = len(existing_sessions)
     if count > 0:
-        max_num = max((s.session_number_of_day or 0) for s in existing_sessions)
-        next_num = max(count + 1, max_num + 1)
+        next_num = count + 1
         return schemas.SessionCheckResponse(
             already_taken_today=True,
             count_today=count,
@@ -125,12 +138,15 @@ def create_and_process_session(
         except ValueError:
             parsed_date = today_ist()
 
+    existing_day_sessions = _resequence_day_sessions(db, allocation_id, parsed_date)
+    actual_session_number = len(existing_day_sessions) + 1
+
     session = models.AttendanceSession(
         allocation_id=allocation_id,
         session_date=parsed_date,
         marked_at=now_ist(),
         attendance_weight=attendance_weight,
-        session_number_of_day=session_number_of_day,
+        session_number_of_day=actual_session_number,
         status="PROVISIONAL"
     )
     db.add(session)
@@ -369,6 +385,9 @@ def delete_attendance_session(
     if not session:
         raise HTTPException(status_code=404, detail="Attendance session not found.")
 
+    alloc_id = session.allocation_id
+    s_date = session.session_date
+
     for photo in session.photos:
         if photo.raw_image_path:
             storage_service.delete_photo(photo.raw_image_path)
@@ -379,6 +398,9 @@ def delete_attendance_session(
 
     db.delete(session)
     db.commit()
+
+    # Re-sequence remaining sessions on that day (1, 2, 3...)
+    _resequence_day_sessions(db, alloc_id, s_date)
 
     return {
         "message": "Attendance session deleted successfully.",

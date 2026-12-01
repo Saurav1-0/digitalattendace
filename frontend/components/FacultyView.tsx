@@ -550,8 +550,8 @@ export default function FacultyView() {
 
     // Double-check if attendance is being taken multiple times today (2nd, 3rd, etc.) and notify explicitly
     if (duplicateWarning?.already_taken_today) {
-      const nextNum = duplicateWarning.next_session_number;
       const count = duplicateWarning.count_today;
+      const nextNum = count + 1;
       const proceed = window.confirm(
         `Repeat Attendance Notice (${getOrdinal(nextNum)} Session Today):\nAttendance has already been recorded ${count} time${count > 1 ? "s" : ""} today for ${selectedClass.subject_code} (Sec ${selectedClass.section_name}).\n\nDo you want to proceed and record Session #${nextNum}?`
       );
@@ -1214,7 +1214,7 @@ export default function FacultyView() {
                     <div className="font-bold text-amber-950 flex items-center gap-2 flex-wrap">
                       <span>Repeat Attendance Notice</span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-200/70 text-amber-900 border border-amber-300">
-                        {getOrdinal(duplicateWarning.next_session_number)} Session Today (Session #{duplicateWarning.next_session_number})
+                        {getOrdinal(duplicateWarning.count_today + 1)} Session Today (Session #{duplicateWarning.count_today + 1})
                       </span>
                     </div>
                     <p className="text-amber-800 leading-relaxed">
