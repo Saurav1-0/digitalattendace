@@ -52,7 +52,7 @@ export default function HomePage() {
           Digital Attendance Management
         </h1>
         <p className="text-sm text-zinc-600 max-w-lg mx-auto">
-          Role-based academic attendance tracking, AI facial recognition, and institutional ledgers.
+          Role-based academic attendance tracking, automated facial recognition, and institutional ledgers.
         </p>
       </div>
 

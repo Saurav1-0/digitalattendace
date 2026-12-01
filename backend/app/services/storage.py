@@ -101,8 +101,8 @@ class StorageService:
         session_raw_dir = settings.SESSIONS_DIR / str(session_id) / "raw"
         session_raw_dir.mkdir(parents=True, exist_ok=True)
 
-        ext = Path(file.filename).suffix.lower() if file.filename else ".jpg"
-        unique_name = f"{uuid.uuid4().hex[:8]}_{file.filename}"
+        safe_name = Path(file.filename).name if file.filename else "photo.jpg"
+        unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
         destination = session_raw_dir / unique_name
 
         with open(destination, "wb") as buffer:

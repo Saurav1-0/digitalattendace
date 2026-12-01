@@ -23,6 +23,7 @@ import {
   BookOpen,
   Eye,
   Maximize2,
+  Trash2,
 } from "lucide-react";
 import {
   FacultyAllocation,
@@ -34,6 +35,7 @@ import {
   checkSessionDuplicate,
   processAttendanceSession,
   confirmAttendanceSession,
+  deleteAttendanceSession,
   fetchSessionDates,
   fetchSessionHistory,
   fetchColleges,
@@ -89,6 +91,7 @@ export default function FacultyView() {
   // Review Modal State
   const [activeSessionSummary, setActiveSessionSummary] = useState<SessionSummaryResponse | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
 
   // Photo Viewer Modals State
   const [viewingPhotosSession, setViewingPhotosSession] = useState<SessionHistoryItem | null>(null);
@@ -408,7 +411,7 @@ export default function FacultyView() {
         formData.append("files", file);
       });
 
-      setProcessingStatus("Uploading & detecting faces with AI engine...");
+      setProcessingStatus("Uploading & detecting faces with biometric engine...");
       const summary = await processAttendanceSession(formData);
 
       setIsProcessing(false);
@@ -416,6 +419,35 @@ export default function FacultyView() {
     } catch (err: unknown) {
       setIsProcessing(false);
       setError(err instanceof Error ? err.message : "Failed to process attendance photos.");
+    }
+  };
+
+  const handleDeleteSession = async (session: SessionHistoryItem) => {
+    if (!selectedClass) return;
+    const confirmed = window.confirm(
+      `Delete Session #${session.session_number_of_day} (${session.session_date})? All attendance records and photos for this session will be permanently removed.`
+    );
+    if (!confirmed) return;
+
+    setDeletingSessionId(session.session_id);
+    setError(null);
+    try {
+      await deleteAttendanceSession(session.session_id);
+      setSuccessMessage(`Session #${session.session_number_of_day} (${session.session_date}) deleted.`);
+
+      // Refresh dates, current date sessions, and duplicate check count
+      const [updatedDates, updatedSessions, checkRes] = await Promise.all([
+        fetchSessionDates(selectedClass.allocation_id),
+        fetchSessionHistory(selectedClass.allocation_id, effectiveDate),
+        checkSessionDuplicate(selectedClass.allocation_id).catch(() => null),
+      ]);
+      setSessionDates(updatedDates);
+      setDateSessions(updatedSessions);
+      if (checkRes) setDuplicateWarning(checkRes);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to delete attendance session.");
+    } finally {
+      setDeletingSessionId(null);
     }
   };
 
@@ -872,7 +904,7 @@ export default function FacultyView() {
                                   setSelectedPhotoIdx(0);
                                 }}
                                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-semibold transition cursor-pointer"
-                                title="View classroom photos and AI detection boxes"
+                                title="View classroom photos and face detection boxes"
                               >
                                 <Camera className="w-3.5 h-3.5 text-indigo-600" />
                                 <span>Class Photos ({session.photos.length})</span>
@@ -890,6 +922,19 @@ export default function FacultyView() {
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200 font-mono font-bold">
                               {pct}%
                             </span>
+                            <button
+                              onClick={() => handleDeleteSession(session)}
+                              disabled={deletingSessionId === session.session_id}
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                              title="Delete this attendance session"
+                            >
+                              {deletingSessionId === session.session_id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-3.5 h-3.5" />
+                              )}
+                              <span className="hidden sm:inline">Delete</span>
+                            </button>
                           </div>
                         </div>
 
@@ -1228,7 +1273,7 @@ export default function FacultyView() {
                   </span>
                 </div>
                 <p className="text-[11px] text-zinc-500 mt-0.5">
-                  Multi-angle classroom inspection and AI biometric detection overlays
+                  Multi-angle classroom inspection and facial detection overlays
                 </p>
               </div>
 
@@ -1243,7 +1288,7 @@ export default function FacultyView() {
                         : "text-zinc-600 hover:text-zinc-900"
                     }`}
                   >
-                    AI Detection Boxes
+                    Face Detection Boxes
                   </button>
                   <button
                     onClick={() => setActivePhotoTab("raw")}

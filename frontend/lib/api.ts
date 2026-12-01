@@ -315,6 +315,19 @@ export async function confirmAttendanceSession(
   return res.json();
 }
 
+export async function deleteAttendanceSession(
+  sessionId: string
+): Promise<{ message: string; session_id: string }> {
+  const res = await fetch(`${API_BASE}/sessions/${sessionId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Failed to delete attendance session" }));
+    throw new Error(err.detail || "Failed to delete attendance session");
+  }
+  return res.json();
+}
+
 export async function fetchSessionDates(allocationId: string): Promise<string[]> {
   const res = await fetch(`${API_BASE}/sessions/dates?allocation_id=${allocationId}`);
   if (!res.ok) throw new Error("Failed to fetch session dates");

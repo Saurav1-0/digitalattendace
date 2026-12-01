@@ -1,7 +1,9 @@
 from typing import List, Optional
 from datetime import date, datetime
+import shutil
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
+from ..config import settings
 from ..database import get_db
 from .. import models, schemas
 from ..services.storage import storage_service
@@ -87,10 +89,18 @@ def create_and_process_session(
     # { student_id: [ [128 floats], [128 floats] ] }
     section_candidates = {}
     student_map = {}
+    student_labels = {}
 
     for enr in enrollments:
         student = enr.student
         student_map[student.id] = student
+        roll = (student.roll_number or student.registration_number or "").strip()
+        name = (student.full_name or "").strip()
+        if roll and name and roll.lower() != name.lower():
+            short_name = name.split()[0] if len(name) > 12 else name
+            student_labels[student.id] = f"{roll} {short_name}"
+        else:
+            student_labels[student.id] = roll or name or student.id[:8]
         embeddings = [emb.embedding for emb in student.embeddings if emb.embedding]
         if embeddings:
             section_candidates[student.id] = embeddings
@@ -114,11 +124,12 @@ def create_and_process_session(
         dest_path, stored_ref = storage_service.save_session_photo(session.id, file)
         photo_items.append((dest_path, stored_ref))
 
-    # 6. Run AI Face Detection & Recognition restricted to this section
+    # 6. Run Face Detection & Recognition restricted to this section
     ai_results = vision_service.process_session_photos(
         session_id=session.id,
         photo_items=photo_items,
-        section_candidates=section_candidates
+        section_candidates=section_candidates,
+        student_labels=student_labels
     )
 
     # 7. Record each photo in DB
@@ -202,7 +213,7 @@ def confirm_session_attendance(
     db: Session = Depends(get_db)
 ):
     """
-    Called after faculty reviews the AI results and manually changes any discrepancies.
+    Called after faculty reviews the biometric detection results and manually changes any discrepancies.
     Marks the session CONFIRMED.
     """
     session = db.query(models.AttendanceSession).filter(
@@ -322,3 +333,35 @@ def get_session_history(
             records=records
         ))
     return results
+
+
+@router.delete("/{session_id}")
+def delete_attendance_session(
+    session_id: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Deletes an attendance session (e.g. if taken mistakenly) along with all
+    associated student attendance records and uploaded classroom evidence photos.
+    """
+    session = db.query(models.AttendanceSession).filter(
+        models.AttendanceSession.id == session_id
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Attendance session not found.")
+
+    for photo in session.photos:
+        if photo.raw_image_path:
+            storage_service.delete_photo(photo.raw_image_path)
+        if photo.annotated_image_path:
+            storage_service.delete_photo(photo.annotated_image_path)
+
+    shutil.rmtree(settings.SESSIONS_DIR / str(session_id), ignore_errors=True)
+
+    db.delete(session)
+    db.commit()
+
+    return {
+        "message": "Attendance session deleted successfully.",
+        "session_id": session_id
+    }

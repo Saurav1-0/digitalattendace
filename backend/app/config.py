@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     FIREBASE_CREDENTIALS_PATH: str = str(BASE_DIR / "firebase-key.json")
     FIREBASE_STORAGE_BUCKET: Optional[str] = None
 
-    # AI Model paths
+    # Biometric Model paths
     DETECTOR_MODEL: Path = BASE_DIR / "models/face_detection_yunet_2026may.onnx"
     RECOGNIZER_MODEL: Path = BASE_DIR / "models/face_recognition_sface_2021dec.onnx"
 

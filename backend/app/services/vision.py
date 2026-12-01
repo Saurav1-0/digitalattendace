@@ -148,12 +148,15 @@ class VisionService:
         self,
         session_id: str,
         photo_items: List[Tuple[Path, str]],
-        section_candidates: Dict[str, List[List[float]]]
+        section_candidates: Dict[str, List[List[float]]],
+        student_labels: Optional[Dict[str, str]] = None
     ) -> Dict:
         """
         Processes multi-angle classroom photos for a session and outputs consolidated attendance.
         photo_items: list of (local_file_path, stored_cloud_or_rel_url)
+        student_labels: optional mapping { student_id: "Roll / Name" } for readable bounding box labels
         """
+        labels_map = student_labels or {}
         session_annotated_dir = settings.SESSIONS_DIR / str(session_id) / "annotated"
         session_annotated_dir.mkdir(parents=True, exist_ok=True)
 
@@ -209,25 +212,41 @@ class VisionService:
                         student_max_confidence[student_id] = max(
                             student_max_confidence.get(student_id, 0.0), score
                         )
-                        label = f"{student_id} ({score:.2f})"
-                        color = (0, 255, 0)
+                        display_name = labels_map.get(student_id, student_id[:8])
+                        label = f"{display_name} ({score:.2f})"
+                        color = (0, 220, 0)
                     elif status == "review" and candidate_id:
                         review_students.add(candidate_id)
-                        label = f"Review: {candidate_id}"
+                        display_name = labels_map.get(candidate_id, candidate_id[:8])
+                        label = f"Review: {display_name} ({score:.2f})"
                         color = (0, 165, 255)
                     else:
                         label = "Unknown"
                         color = (0, 0, 255)
 
                     cv2.rectangle(output_image, (x, y), (x + w, y + h), color, 2)
+                    font_scale = 0.5
+                    thickness = 1
+                    (text_w, text_h), baseline = cv2.getTextSize(
+                        label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, thickness
+                    )
+                    label_y = max(text_h + 6, y - 6)
+                    cv2.rectangle(
+                        output_image,
+                        (x, label_y - text_h - 4),
+                        (x + text_w + 6, label_y + baseline),
+                        color,
+                        -1
+                    )
                     cv2.putText(
                         output_image,
                         label,
-                        (x, max(20, y - 10)),
+                        (x + 3, label_y - 2),
                         cv2.FONT_HERSHEY_SIMPLEX,
-                        0.5,
-                        color,
-                        2
+                        font_scale,
+                        (0, 0, 0) if status in ("matched", "review") else (255, 255, 255),
+                        thickness,
+                        cv2.LINE_AA
                     )
 
             # Save annotated image locally
