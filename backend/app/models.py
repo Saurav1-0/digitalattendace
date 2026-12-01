@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime, date
 from sqlalchemy import (
     Column,
     String,
@@ -15,6 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from .database import Base
+from .utils.time import now_ist, today_ist
 
 def generate_uuid() -> str:
     return str(uuid.uuid4())
@@ -27,7 +27,7 @@ class College(Base):
     code = Column(String(30), unique=True, nullable=False, index=True)  # e.g., "CUR", "IITB"
     name = Column(String(200), nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_ist)
 
     departments = relationship("Department", back_populates="college", cascade="all, delete-orphan")
     users = relationship("User", back_populates="college", cascade="all, delete-orphan")
@@ -64,7 +64,7 @@ class User(Base):
     role = Column(String(20), nullable=False, default="FACULTY")  # 'HOD', 'FACULTY', 'STUDENT', 'ADMIN'
     department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_ist)
 
     college = relationship("College", back_populates="users")
     allocations = relationship("FacultyAllocation", back_populates="faculty")
@@ -81,7 +81,7 @@ class ClassSection(Base):
     section_name = Column(String(10), default="A", nullable=False)  # "A", "B", "None"
     academic_year = Column(String(20), nullable=False)  # e.g., "2026-2027"
     is_active = Column(Boolean, default=True)  # True = current running semester; False = past history
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_ist)
 
     department = relationship("Department", back_populates="class_sections")
     enrollments = relationship("SectionEnrollment", back_populates="class_section", cascade="all, delete-orphan")
@@ -103,7 +103,7 @@ class Student(Base):
     registration_number = Column(String(60), nullable=True, index=True)
     full_name = Column(String(120), nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_ist)
 
     college = relationship("College", back_populates="students")
     enrollments = relationship("SectionEnrollment", back_populates="student", cascade="all, delete-orphan")
@@ -123,7 +123,7 @@ class SectionEnrollment(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     class_section_id = Column(String(36), ForeignKey("class_sections.id", ondelete="CASCADE"), nullable=False)
     student_id = Column(String(36), ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
-    enrolled_at = Column(DateTime, default=datetime.utcnow)
+    enrolled_at = Column(DateTime, default=now_ist)
 
     class_section = relationship("ClassSection", back_populates="enrollments")
     student = relationship("Student", back_populates="enrollments")
@@ -143,7 +143,7 @@ class StudentFaceEmbedding(Base):
     photo_path = Column(String(255), nullable=False)
     embedding = Column(JSON, nullable=False)  # 128D list of floats [0.12, -0.44, ...]
     model_version = Column(String(50), default="sface_2021dec")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_ist)
 
     student = relationship("Student", back_populates="embeddings")
 
@@ -194,8 +194,8 @@ class AttendanceSession(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     allocation_id = Column(String(36), ForeignKey("faculty_allocations.id", ondelete="RESTRICT"), nullable=False)
-    session_date = Column(Date, default=date.today, nullable=False, index=True)
-    marked_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    session_date = Column(Date, default=today_ist, nullable=False, index=True)
+    marked_at = Column(DateTime, default=now_ist, nullable=False)
     
     # Weight: 1 for regular lecture, 2 for 2-hour lab / double class
     attendance_weight = Column(Integer, default=1, nullable=False)
@@ -221,7 +221,7 @@ class SessionPhoto(Base):
     raw_image_path = Column(String(255), nullable=False)
     annotated_image_path = Column(String(255), nullable=True)
     faces_detected = Column(Integer, default=0)
-    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    uploaded_at = Column(DateTime, default=now_ist)
 
     session = relationship("AttendanceSession", back_populates="photos")
 

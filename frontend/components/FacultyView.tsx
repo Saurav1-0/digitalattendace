@@ -46,17 +46,12 @@ import {
   getMediaUrl,
 } from "../lib/api";
 import { compressImageForUpload } from "../lib/imageUtils";
+import { getTodayIST, formatTimeIST, getOrdinal } from "../lib/dateUtils";
 import AttendanceReviewModal from "./AttendanceReviewModal";
 
 const emptySubscribe = () => () => {};
 
-const getTodayStr = (): string => {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
+const getTodayStr = (): string => getTodayIST();
 
 export default function FacultyView() {
   const mounted = useSyncExternalStore(
@@ -345,20 +340,18 @@ export default function FacultyView() {
       hasData: boolean;
     }[] = [];
 
-    const todayObj = new Date();
-    // 0 to 27 days back: Today (i=0) down to past dates
+    const todayIstStr = getTodayIST();
+    const [tY, tM, tD] = todayIstStr.split("-").map(Number);
+
+    // 0 to 27 days back in India Standard Time: Today (i=0) down to past dates
     for (let i = 0; i <= 27; i++) {
-      const d = new Date();
-      d.setDate(todayObj.getDate() - i);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const dateStr = `${year}-${month}-${day}`;
+      const d = new Date(Date.UTC(tY, tM - 1, tD - i));
+      const dateStr = d.toISOString().slice(0, 10);
       list.push({
         dateStr,
-        dayName: d.toLocaleDateString("en-US", { weekday: "short" }),
-        dayNum: d.getDate(),
-        monthName: d.toLocaleDateString("en-US", { month: "short" }),
+        dayName: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }),
+        dayNum: d.getUTCDate(),
+        monthName: d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" }),
         isToday: i === 0,
         hasData: sessionDates.includes(dateStr),
       });
@@ -367,12 +360,13 @@ export default function FacultyView() {
     // Include older dates if session records exist further back
     for (const dStr of sessionDates) {
       if (!list.some((item) => item.dateStr === dStr)) {
-        const d = new Date(dStr + "T00:00:00");
+        const [y, m, dayNum] = dStr.split("-").map(Number);
+        const d = new Date(Date.UTC(y, m - 1, dayNum));
         list.push({
           dateStr: dStr,
-          dayName: d.toLocaleDateString("en-US", { weekday: "short" }),
-          dayNum: d.getDate(),
-          monthName: d.toLocaleDateString("en-US", { month: "short" }),
+          dayName: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }),
+          dayNum: d.getUTCDate(),
+          monthName: d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" }),
           isToday: false,
           hasData: true,
         });
@@ -554,10 +548,12 @@ export default function FacultyView() {
       return;
     }
 
-    // Double-check if attendance is being taken a second (or subsequent) time today and notify explicitly
+    // Double-check if attendance is being taken multiple times today (2nd, 3rd, etc.) and notify explicitly
     if (duplicateWarning?.already_taken_today) {
+      const nextNum = duplicateWarning.next_session_number;
+      const count = duplicateWarning.count_today;
       const proceed = window.confirm(
-        `Second-Time Attendance Notice:\nAttendance has already been recorded ${duplicateWarning.count_today} time(s) today for ${selectedClass.subject_code} (Sec ${selectedClass.section_name}).\n\nDo you want to proceed and mark Session #${duplicateWarning.next_session_number}?`
+        `Repeat Attendance Notice (${getOrdinal(nextNum)} Session Today):\nAttendance has already been recorded ${count} time${count > 1 ? "s" : ""} today for ${selectedClass.subject_code} (Sec ${selectedClass.section_name}).\n\nDo you want to proceed and record Session #${nextNum}?`
       );
       if (!proceed) return;
     }
@@ -1064,7 +1060,7 @@ export default function FacultyView() {
                             </div>
                             {session.verified_at && (
                               <p className="text-[11px] text-zinc-500 mt-0.5">
-                                Verified: {new Date(session.verified_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                Verified: {formatTimeIST(session.verified_at)}
                               </p>
                             )}
                           </div>
@@ -1210,20 +1206,20 @@ export default function FacultyView() {
                 </button>
               </div>
 
-              {/* 2nd-Class-of-Day Notification Banner */}
+              {/* Repeat-Attendance-of-Day Notification Banner */}
               {duplicateWarning?.already_taken_today && (
                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
                   <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
                   <div className="space-y-0.5">
-                    <div className="font-bold text-amber-950 flex items-center gap-2">
-                      <span>Second-Time Attendance Alert</span>
+                    <div className="font-bold text-amber-950 flex items-center gap-2 flex-wrap">
+                      <span>Repeat Attendance Notice</span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-200/70 text-amber-900 border border-amber-300">
-                        Session #{duplicateWarning.next_session_number} Today
+                        {getOrdinal(duplicateWarning.next_session_number)} Session Today (Session #{duplicateWarning.next_session_number})
                       </span>
                     </div>
                     <p className="text-amber-800 leading-relaxed">
                       {duplicateWarning.warning_message ||
-                        `Attendance has already been recorded ${duplicateWarning.count_today} time(s) today for this class.`}
+                        `Attendance has already been recorded ${duplicateWarning.count_today} time${duplicateWarning.count_today > 1 ? "s" : ""} today for this class.`}
                     </p>
                   </div>
                 </div>

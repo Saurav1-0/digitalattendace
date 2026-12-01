@@ -1,5 +1,5 @@
 from typing import List, Optional
-from datetime import date, datetime
+from datetime import date
 import shutil
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
@@ -8,8 +8,17 @@ from ..database import get_db
 from .. import models, schemas
 from ..services.storage import storage_service
 from ..services.vision import vision_service
+from ..utils.time import now_ist, today_ist
 
 router = APIRouter(prefix="/sessions", tags=["Attendance Sessions"])
+
+
+def _format_ordinal(n: int) -> str:
+    if 11 <= (n % 100) <= 13:
+        return f"{n}th"
+    suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
 
 @router.post("/check", response_model=schemas.SessionCheckResponse)
 def check_session_duplicate(
@@ -17,10 +26,10 @@ def check_session_duplicate(
     db: Session = Depends(get_db)
 ):
     """
-    Checks if a faculty member has already taken attendance for this class today.
-    Returns a warning message if taking class twice, allowing the frontend to show a confirmation dialog.
+    Checks if attendance has already been taken for this class today (IST).
+    Returns a repeat-attendance notice (2nd, 3rd, etc.) so the frontend can alert the faculty.
     """
-    target_date = req.session_date or date.today()
+    target_date = req.session_date or today_ist()
 
     existing_sessions = (
         db.query(models.AttendanceSession)
@@ -34,13 +43,14 @@ def check_session_duplicate(
     count = len(existing_sessions)
     if count > 0:
         max_num = max((s.session_number_of_day or 0) for s in existing_sessions)
+        next_num = max(count + 1, max_num + 1)
         return schemas.SessionCheckResponse(
             already_taken_today=True,
             count_today=count,
-            next_session_number=max(count + 1, max_num + 1),
+            next_session_number=next_num,
             warning_message=(
-                f"Notice: You have already marked attendance for this class {count} time(s) today. "
-                f"Proceeding will register this as Session #{max(count + 1, max_num + 1)}."
+                f"Notice: Attendance has already been marked {count} time{'s' if count > 1 else ''} today. "
+                f"Proceeding will record the {_format_ordinal(next_num)} session (Session #{next_num})."
             )
         )
 
@@ -107,18 +117,18 @@ def create_and_process_session(
         if embeddings:
             section_candidates[student.id] = embeddings
 
-    # 4. Create the AttendanceSession record (respect client local date if provided)
-    parsed_date = date.today()
+    # 4. Create the AttendanceSession record in India Standard Time (IST)
+    parsed_date = today_ist()
     if session_date:
         try:
             parsed_date = date.fromisoformat(session_date.strip())
         except ValueError:
-            parsed_date = date.today()
+            parsed_date = today_ist()
 
     session = models.AttendanceSession(
         allocation_id=allocation_id,
         session_date=parsed_date,
-        marked_at=datetime.utcnow(),
+        marked_at=now_ist(),
         attendance_weight=attendance_weight,
         session_number_of_day=session_number_of_day,
         status="PROVISIONAL"
@@ -245,7 +255,7 @@ def confirm_session_attendance(
 
     session.status = "CONFIRMED"
     session.verified_by = req.faculty_id
-    session.verified_at = datetime.utcnow()
+    session.verified_at = now_ist()
 
     db.commit()
 

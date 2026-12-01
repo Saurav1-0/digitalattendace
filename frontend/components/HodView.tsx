@@ -60,6 +60,7 @@ import {
   StudentInRoster,
 } from "../lib/api";
 import { compressImageForUpload } from "../lib/imageUtils";
+import { formatDateIST } from "../lib/dateUtils";
 
 type HodTab = "departments" | "classes" | "subjects" | "faculty" | "students";
 
@@ -2284,7 +2285,7 @@ export default function HodView() {
                           setPreviewImageModal({
                             url: getMediaUrl(f.photo_path),
                             title: viewFacesStudent.full_name,
-                            subtitle: `Template #${i + 1} • Enrolled on ${new Date(f.created_at).toLocaleDateString()}`,
+                            subtitle: `Template #${i + 1} • Enrolled on ${formatDateIST(f.created_at)}`,
                             id: f.id,
                           })
                         }
@@ -2308,7 +2309,7 @@ export default function HodView() {
                       {/* Card Footer with Details & Actions */}
                       <div className="flex items-center justify-between pt-1 border-t border-zinc-200 text-[11px]">
                         <span className="text-zinc-500 text-[10px]">
-                          {new Date(f.created_at).toLocaleDateString()}
+                          {formatDateIST(f.created_at)}
                         </span>
                         <div className="flex items-center gap-1.5">
                           {/* Preview Button */}
@@ -2318,7 +2319,7 @@ export default function HodView() {
                               setPreviewImageModal({
                                 url: getMediaUrl(f.photo_path),
                                 title: viewFacesStudent.full_name,
-                                subtitle: `Template #${i + 1} • Enrolled on ${new Date(f.created_at).toLocaleDateString()}`,
+                                subtitle: `Template #${i + 1} • Enrolled on ${formatDateIST(f.created_at)}`,
                                 id: f.id,
                               })
                             }
