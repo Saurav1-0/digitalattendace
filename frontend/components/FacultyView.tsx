@@ -40,6 +40,7 @@ import {
   FacultyUser,
   getMediaUrl,
 } from "../lib/api";
+import { compressImageForUpload } from "../lib/imageUtils";
 import AttendanceReviewModal from "./AttendanceReviewModal";
 
 const emptySubscribe = () => () => {};
@@ -356,10 +357,24 @@ export default function FacultyView() {
     }
   };
 
-  // Take Attendance File handlers
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setSelectedFiles(Array.from(e.target.files));
+  // Take Attendance File handlers with automatic client-side compression
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const incoming = Array.from(e.target.files);
+      setIsProcessing(true);
+      setProcessingStatus("Optimizing classroom photo resolutions...");
+      try {
+        const compressed = await Promise.all(
+          incoming.map((file) => compressImageForUpload(file, 1920, 0.85))
+        );
+        setSelectedFiles((prev) => [...prev, ...compressed]);
+      } catch (err) {
+        console.warn("Image optimization warning:", err);
+        setSelectedFiles((prev) => [...prev, ...incoming]);
+      } finally {
+        setIsProcessing(false);
+        setProcessingStatus("");
+      }
     }
   };
 
@@ -376,7 +391,7 @@ export default function FacultyView() {
 
     setIsProcessing(true);
     setError(null);
-    setProcessingStatus("Uploading classroom photos and analyzing angles...");
+    setProcessingStatus("Preparing & compressing classroom photos...");
 
     try {
       const formData = new FormData();
@@ -384,11 +399,16 @@ export default function FacultyView() {
       formData.append("attendance_weight", String(attendanceWeight));
       formData.append("session_number_of_day", String(duplicateWarning?.next_session_number || 1));
 
-      selectedFiles.forEach((file) => {
+      // Guarantee all files are safely downscaled before network transmission
+      const optimizedFiles = await Promise.all(
+        selectedFiles.map((file) => compressImageForUpload(file, 1920, 0.85))
+      );
+
+      optimizedFiles.forEach((file) => {
         formData.append("files", file);
       });
 
-      setProcessingStatus("Matching student faces against enrolled section roster...");
+      setProcessingStatus("Uploading & detecting faces with AI engine...");
       const summary = await processAttendanceSession(formData);
 
       setIsProcessing(false);

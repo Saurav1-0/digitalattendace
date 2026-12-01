@@ -59,6 +59,7 @@ import {
   FacultyAllocation,
   StudentInRoster,
 } from "../lib/api";
+import { compressImageForUpload } from "../lib/imageUtils";
 
 type HodTab = "departments" | "classes" | "subjects" | "faculty" | "students";
 
@@ -623,7 +624,8 @@ export default function HodView() {
     if (!viewFacesStudent || !faceUploadFile) return;
     setUploadingFace(true);
     try {
-      await addStudentFacePortrait(viewFacesStudent.student_id, faceUploadFile);
+      const optimizedFace = await compressImageForUpload(faceUploadFile, 1200, 0.88);
+      await addStudentFacePortrait(viewFacesStudent.student_id, optimizedFace);
       setSuccess(`Reference portrait registered for ${viewFacesStudent.full_name}!`);
       setFaceUploadFile(null);
       const updatedFaces = await fetchStudentFaces(viewFacesStudent.student_id);
@@ -659,7 +661,8 @@ export default function HodView() {
   const handleReplaceFace = async (embeddingId: string, file: File) => {
     setReplacingFaceId(embeddingId);
     try {
-      await replaceStudentFace(embeddingId, file);
+      const optimizedFace = await compressImageForUpload(file, 1200, 0.88);
+      await replaceStudentFace(embeddingId, optimizedFace);
       setSuccess("Reference portrait updated successfully!");
       if (viewFacesStudent) {
         const updatedFaces = await fetchStudentFaces(viewFacesStudent.student_id);

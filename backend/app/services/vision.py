@@ -2,6 +2,7 @@ from typing import Dict, List, Tuple, Optional
 from pathlib import Path
 import cv2
 import numpy as np
+from PIL import Image as PILImage, ImageOps
 from ..config import settings
 from .storage import StorageService
 
@@ -17,12 +18,27 @@ class VisionService:
             self.recognizer_model_path, ""
         )
 
+    def _load_image_safely(self, image_path: Path) -> Optional[np.ndarray]:
+        """
+        Safely loads an image handling phone EXIF rotation, RGBA/CMYK modes,
+        and format conversion to OpenCV BGR numpy array.
+        """
+        try:
+            with PILImage.open(image_path) as pil_img:
+                pil_img = ImageOps.exif_transpose(pil_img)
+                if pil_img.mode != "RGB":
+                    pil_img = pil_img.convert("RGB")
+                rgb_arr = np.array(pil_img)
+                return cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
+        except Exception:
+            return cv2.imread(str(image_path))
+
     def extract_enrollment_embedding(self, image_path: Path) -> List[float]:
         """
         Validates that a face is present and extracts a 128D embedding.
         Auto-normalizes image resolution (up to 1600px) and checks orientation.
         """
-        image = cv2.imread(str(image_path))
+        image = self._load_image_safely(image_path)
         if image is None:
             raise ValueError(f"Could not load image: {image_path}")
 
@@ -147,11 +163,21 @@ class VisionService:
         photo_results = []
 
         for local_path, raw_ref_url in photo_items:
-            image = cv2.imread(str(local_path))
+            image = self._load_image_safely(local_path)
             if image is None:
                 continue
 
+            # Auto-downscale high-res images (e.g. 12-48MP smartphone photos) to max 1920px
+            # This protects Cloud Run from Out-Of-Memory (OOM) crashes and speeds up inference 5x-10x
             height, width = image.shape[:2]
+            max_dim = 1920
+            if max(height, width) > max_dim:
+                scale = max_dim / max(height, width)
+                new_w = int(width * scale)
+                new_h = int(height * scale)
+                image = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_AREA)
+                height, width = new_h, new_w
+
             detector = cv2.FaceDetectorYN.create(
                 self.detector_model_path,
                 "",
