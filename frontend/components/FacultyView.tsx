@@ -24,6 +24,9 @@ import {
   Eye,
   Maximize2,
   Trash2,
+  Video,
+  SwitchCamera,
+  Aperture,
 } from "lucide-react";
 import {
   FacultyAllocation,
@@ -98,6 +101,15 @@ export default function FacultyView() {
   const [activePhotoTab, setActivePhotoTab] = useState<"annotated" | "raw">("annotated");
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
   const [previewUploadFile, setPreviewUploadFile] = useState<{ file: File; url: string; index: number } | null>(null);
+
+  // Real-time Multi-Shot Live Camera State
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraFacingMode, setCameraFacingMode] = useState<"environment" | "user">("environment");
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [capturedShots, setCapturedShots] = useState<{ file: File; url: string }[]>([]);
+  const [shutterFlash, setShutterFlash] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
 
   // Helper to dynamically keep URL in sync
   const updateUrlParams = (updates: {
@@ -243,6 +255,38 @@ export default function FacultyView() {
     };
   }, [selectedClass, effectiveDate]);
 
+  // 4. Refresh second-time attendance check whenever selectedClass or take_attendance mode opens
+  useEffect(() => {
+    let isMounted = true;
+    async function refreshDuplicateStatus() {
+      if (!selectedClass) {
+        setDuplicateWarning(null);
+        return;
+      }
+      try {
+        const res = await checkSessionDuplicate(selectedClass.allocation_id, getTodayStr());
+        if (isMounted) setDuplicateWarning(res);
+      } catch {
+        // Ignore transient check failures
+      }
+    }
+    if (viewMode === "take_attendance" || selectedClass) {
+      refreshDuplicateStatus();
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedClass, viewMode]);
+
+  // Cleanup active camera stream on component unmount
+  useEffect(() => {
+    return () => {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
   // Select a subject/class
   const handleSelectClass = async (cls: FacultyAllocation) => {
     setSelectedClass(cls);
@@ -259,7 +303,7 @@ export default function FacultyView() {
     });
 
     try {
-      const checkRes = await checkSessionDuplicate(cls.allocation_id);
+      const checkRes = await checkSessionDuplicate(cls.allocation_id, getTodayStr());
       setDuplicateWarning(checkRes);
     } catch (err: unknown) {
       console.warn("Duplicate check error:", err instanceof Error ? err.message : String(err));
@@ -364,6 +408,7 @@ export default function FacultyView() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const incoming = Array.from(e.target.files);
+      e.target.value = ""; // allow capturing/selecting repeatedly
       setIsProcessing(true);
       setProcessingStatus("Optimizing classroom photo resolutions...");
       try {
@@ -385,11 +430,136 @@ export default function FacultyView() {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Real-time multi-shot camera handlers
+  const stopCameraStream = () => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    }
+  };
+
+  const startCameraStream = async (facing: "environment" | "user") => {
+    stopCameraStream();
+    setCameraError(null);
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Live browser camera is unavailable on this device/context. Please use 'Device Camera' or 'Upload Files' instead."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      cameraStreamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Camera permission denied or device unavailable.";
+      setCameraError(`Unable to access camera (${msg}). You can still use 'Device Camera' or 'Upload Files'.`);
+    }
+  };
+
+  const openLiveCamera = async () => {
+    setIsCameraOpen(true);
+    setCapturedShots([]);
+    await startCameraStream(cameraFacingMode);
+  };
+
+  const closeLiveCamera = () => {
+    stopCameraStream();
+    capturedShots.forEach((shot) => URL.revokeObjectURL(shot.url));
+    setCapturedShots([]);
+    setIsCameraOpen(false);
+    setCameraError(null);
+  };
+
+  const switchCameraFacing = async () => {
+    const nextFacing = cameraFacingMode === "environment" ? "user" : "environment";
+    setCameraFacingMode(nextFacing);
+    await startCameraStream(nextFacing);
+  };
+
+  const captureLiveShot = () => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+
+    const maxDim = 1920;
+    let width = video.videoWidth;
+    let height = video.videoHeight;
+    if (width > maxDim || height > maxDim) {
+      if (width > height) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, width, height);
+    setShutterFlash(true);
+    setTimeout(() => setShutterFlash(false), 160);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const shotName = `camera_shot_${Date.now()}_${capturedShots.length + 1}.jpg`;
+        const file = new File([blob], shotName, { type: "image/jpeg", lastModified: Date.now() });
+        const url = URL.createObjectURL(blob);
+        setCapturedShots((prev) => [...prev, { file, url }]);
+      },
+      "image/jpeg",
+      0.88
+    );
+  };
+
+  const removeCapturedShot = (idx: number) => {
+    setCapturedShots((prev) => {
+      const target = prev[idx];
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  const commitCapturedShots = () => {
+    if (capturedShots.length > 0) {
+      const newFiles = capturedShots.map((s) => s.file);
+      setSelectedFiles((prev) => [...prev, ...newFiles]);
+    }
+    stopCameraStream();
+    capturedShots.forEach((shot) => URL.revokeObjectURL(shot.url));
+    setCapturedShots([]);
+    setIsCameraOpen(false);
+  };
+
   const handleRunProcessing = async () => {
     if (!selectedClass) return;
     if (selectedFiles.length === 0) {
       setError("Please select or capture at least 1 classroom photo.");
       return;
+    }
+
+    // Double-check if attendance is being taken a second (or subsequent) time today and notify explicitly
+    if (duplicateWarning?.already_taken_today) {
+      const proceed = window.confirm(
+        `Second-Time Attendance Notice:\nAttendance has already been recorded ${duplicateWarning.count_today} time(s) today for ${selectedClass.subject_code} (Sec ${selectedClass.section_name}).\n\nDo you want to proceed and mark Session #${duplicateWarning.next_session_number}?`
+      );
+      if (!proceed) return;
     }
 
     setIsProcessing(true);
@@ -401,6 +571,7 @@ export default function FacultyView() {
       formData.append("allocation_id", selectedClass.allocation_id);
       formData.append("attendance_weight", String(attendanceWeight));
       formData.append("session_number_of_day", String(duplicateWarning?.next_session_number || 1));
+      formData.append("session_date", getTodayStr());
 
       // Guarantee all files are safely downscaled before network transmission
       const optimizedFiles = await Promise.all(
@@ -439,7 +610,7 @@ export default function FacultyView() {
       const [updatedDates, updatedSessions, checkRes] = await Promise.all([
         fetchSessionDates(selectedClass.allocation_id),
         fetchSessionHistory(selectedClass.allocation_id, effectiveDate),
-        checkSessionDuplicate(selectedClass.allocation_id).catch(() => null),
+        checkSessionDuplicate(selectedClass.allocation_id, getTodayStr()).catch(() => null),
       ]);
       setSessionDates(updatedDates);
       setDateSessions(updatedSessions);
@@ -465,13 +636,17 @@ export default function FacultyView() {
         "Attendance confirmed successfully! Session record and verified classroom evidence archived."
       );
 
-      // Refresh dates and history on today's date
-      const updatedDates = await fetchSessionDates(selectedClass.allocation_id);
-      setSessionDates(updatedDates);
+      // Refresh dates, history, and duplicate count on today's date
       const todayStr = getTodayStr();
+      const [updatedDates, updatedSessions, checkRes] = await Promise.all([
+        fetchSessionDates(selectedClass.allocation_id),
+        fetchSessionHistory(selectedClass.allocation_id, todayStr),
+        checkSessionDuplicate(selectedClass.allocation_id, todayStr).catch(() => null),
+      ]);
+      setSessionDates(updatedDates);
       setSelectedDate(todayStr);
-      const updatedSessions = await fetchSessionHistory(selectedClass.allocation_id, todayStr);
       setDateSessions(updatedSessions);
+      if (checkRes) setDuplicateWarning(checkRes);
 
       // Return to history mode
       setViewMode("history");
@@ -682,7 +857,7 @@ export default function FacultyView() {
                     : "bg-zinc-100 text-zinc-700 hover:text-zinc-900 hover:bg-zinc-200 border border-zinc-200"
                 }`}
               >
-                <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                <Camera className={`w-3.5 h-3.5 ${viewMode === "take_attendance" ? "text-white" : "text-indigo-600"}`} />
                 <span>+ Take Attendance</span>
               </button>
             </div>
@@ -752,9 +927,9 @@ export default function FacultyView() {
                             isSelected
                               ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30 font-bold"
                               : p.isToday
-                              ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-200 border-indigo-300"
+                              ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-indigo-300"
                               : p.hasData
-                              ? "bg-zinc-800/90 hover:bg-zinc-800 text-zinc-800 border-indigo-300"
+                              ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300"
                               : "bg-zinc-50 hover:bg-white text-zinc-500 border-zinc-200"
                           }`}
                         >
@@ -826,7 +1001,7 @@ export default function FacultyView() {
                         mode: "take_attendance",
                       });
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-zinc-900 text-xs font-semibold transition shadow-md shadow-indigo-600/20 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shadow-md shadow-indigo-600/20 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
                     <span>+ Take Attendance</span>
@@ -1035,15 +1210,21 @@ export default function FacultyView() {
                 </button>
               </div>
 
-              {/* 2nd-Class-of-Day Warning Pill */}
-              {duplicateWarning?.warning_message && (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 flex-shrink-0 text-amber-700" />
-                  <div>
-                    <span className="font-semibold">{duplicateWarning.warning_message}</span>
-                    <span className="text-amber-700/80 ml-1.5 font-mono">
-                      (Session #{duplicateWarning.next_session_number})
-                    </span>
+              {/* 2nd-Class-of-Day Notification Banner */}
+              {duplicateWarning?.already_taken_today && (
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-3 shadow-xs">
+                  <ShieldAlert className="w-5 h-5 flex-shrink-0 text-amber-600 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <div className="font-bold text-amber-950 flex items-center gap-2">
+                      <span>Second-Time Attendance Alert</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-200/70 text-amber-900 border border-amber-300">
+                        Session #{duplicateWarning.next_session_number} Today
+                      </span>
+                    </div>
+                    <p className="text-amber-800 leading-relaxed">
+                      {duplicateWarning.warning_message ||
+                        `Attendance has already been recorded ${duplicateWarning.count_today} time(s) today for this class.`}
+                    </p>
                   </div>
                 </div>
               )}
@@ -1077,35 +1258,92 @@ export default function FacultyView() {
                 </div>
               </div>
 
-              {/* Multi-Angle Photo Upload Zone */}
+              {/* Multi-Angle Photo Capture & Upload Zone */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-medium text-zinc-700">
-                    Classroom Photos (1-4 multi-angle views)
+                    Classroom Photos (Take live photos or upload multiple angles)
                   </label>
-                  <span className="text-[11px] text-zinc-500">{selectedFiles.length} selected</span>
+                  <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                    {selectedFiles.length} photo{selectedFiles.length === 1 ? "" : "s"} ready
+                  </span>
                 </div>
 
-                <div className="border border-dashed border-zinc-300 hover:border-indigo-500/50 rounded-2xl p-6 text-center bg-zinc-50 transition">
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    id="classroom-photos"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                  <label htmlFor="classroom-photos" className="cursor-pointer space-y-2 block">
-                    <div className="w-10 h-10 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mx-auto text-indigo-600">
-                      <Upload className="w-5 h-5" />
+                {/* Action Options: Real-Time Live Camera + Native Camera + File Upload */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* 1. Real-Time Multi-Shot Live Camera */}
+                  <button
+                    type="button"
+                    onClick={openLiveCamera}
+                    className="p-4 rounded-2xl border border-indigo-300 bg-indigo-50/70 hover:bg-indigo-100/80 text-left transition cursor-pointer flex flex-col justify-between gap-2 group shadow-xs"
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/30 group-hover:scale-105 transition">
+                        <Video className="w-4 h-4" />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-600 text-white">
+                        Live
+                      </span>
                     </div>
-                    <div className="text-xs font-medium text-zinc-800">
-                      Upload or drag &amp; drop classroom photos
+                    <div>
+                      <div className="text-xs font-bold text-zinc-900">Open Live Camera</div>
+                      <p className="text-[11px] text-zinc-600 mt-0.5">
+                        Snap multiple classroom photos in real time
+                      </p>
                     </div>
-                    <p className="text-[11px] text-zinc-500">
-                      Supports front, left, and right camera angles
-                    </p>
-                  </label>
+                  </button>
+
+                  {/* 2. Native Device Camera (Mobile Rear Camera App) */}
+                  <div className="relative">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      id="classroom-native-camera"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="classroom-native-camera"
+                      className="h-full p-4 rounded-2xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 hover:border-indigo-400 text-left transition cursor-pointer flex flex-col justify-between gap-2 group"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition shadow-xs">
+                        <Camera className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-zinc-900">Phone Camera App</div>
+                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                          Capture via native camera (adds to list)
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* 3. Upload Existing Photos from Gallery / Files */}
+                  <div className="relative">
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      id="classroom-photos"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="classroom-photos"
+                      className="h-full p-4 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 hover:border-indigo-400 text-left transition cursor-pointer flex flex-col justify-between gap-2 group"
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-white border border-zinc-200 text-zinc-700 flex items-center justify-center group-hover:scale-105 transition shadow-xs">
+                        <Upload className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-zinc-900">Upload from Gallery</div>
+                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                          Select 1 or more saved classroom photos
+                        </p>
+                      </div>
+                    </label>
+                  </div>
                 </div>
 
                 {/* Selected File Badges / Previews */}
@@ -1173,7 +1411,7 @@ export default function FacultyView() {
                 <button
                   onClick={handleRunProcessing}
                   disabled={isProcessing || selectedFiles.length === 0}
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-zinc-900 text-xs font-semibold transition disabled:opacity-50 cursor-pointer shadow-md shadow-indigo-600/30"
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-50 cursor-pointer shadow-md shadow-indigo-600/30"
                 >
                   {isProcessing ? (
                     <>
@@ -1389,6 +1627,144 @@ export default function FacultyView() {
                   </div>
                 );
               })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Real-Time Multi-Shot Live Camera Slider */}
+      {isCameraOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+          onClick={closeLiveCamera}
+        >
+          <div
+            className="w-full max-w-xl h-full bg-white border-l border-zinc-200 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Camera Header */}
+            <div className="p-4 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                  <Video className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900">Real-Time Classroom Camera</h3>
+                  <p className="text-[11px] text-zinc-500">
+                    Capture multiple angles continuously before uploading
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={switchCameraFacing}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-semibold transition cursor-pointer"
+                  title="Switch Front / Back Camera"
+                >
+                  <SwitchCamera className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Flip</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={closeLiveCamera}
+                  className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-200 transition cursor-pointer"
+                  title="Close Camera"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Live Video Feed */}
+            <div className="flex-1 bg-zinc-950 relative flex items-center justify-center overflow-hidden">
+              {cameraError ? (
+                <div className="p-6 text-center max-w-sm space-y-3">
+                  <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
+                  <p className="text-xs text-zinc-200 leading-relaxed">{cameraError}</p>
+                </div>
+              ) : (
+                <>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-contain"
+                  />
+                  {shutterFlash && (
+                    <div className="absolute inset-0 bg-white/70 pointer-events-none transition-opacity" />
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Captured Shots Strip */}
+            {capturedShots.length > 0 && (
+              <div className="p-3 bg-zinc-50 border-t border-zinc-200 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-zinc-700">
+                    Captured Shots ({capturedShots.length})
+                  </span>
+                  <span className="text-[11px] text-zinc-500">Tap shutter again for more angles</span>
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {capturedShots.map((shot, idx) => (
+                    <div
+                      key={idx}
+                      className="relative flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border border-zinc-300 bg-white group"
+                    >
+                      <img
+                        src={shot.url}
+                        alt={`Shot ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeCapturedShot(idx)}
+                        className="absolute top-0.5 right-0.5 p-0.5 rounded bg-black/70 text-white hover:bg-rose-600 transition cursor-pointer"
+                        title="Remove shot"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      <span className="absolute bottom-0.5 left-0.5 text-[9px] font-mono font-bold px-1 rounded bg-black/70 text-white">
+                        #{idx + 1}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Camera Controls Footer */}
+            <div className="p-4 border-t border-zinc-200 bg-white flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={closeLiveCamera}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-600 hover:bg-zinc-100 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={captureLiveShot}
+                disabled={!!cameraError}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition cursor-pointer disabled:opacity-40"
+              >
+                <Aperture className="w-4 h-4" />
+                <span>Capture Photo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={commitCapturedShots}
+                disabled={capturedShots.length === 0}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-40"
+              >
+                <Check className="w-4 h-4" />
+                <span>Use ({capturedShots.length})</span>
+              </button>
             </div>
           </div>
         </div>

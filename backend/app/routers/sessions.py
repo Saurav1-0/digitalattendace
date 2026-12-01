@@ -33,13 +33,14 @@ def check_session_duplicate(
 
     count = len(existing_sessions)
     if count > 0:
+        max_num = max((s.session_number_of_day or 0) for s in existing_sessions)
         return schemas.SessionCheckResponse(
             already_taken_today=True,
             count_today=count,
-            next_session_number=count + 1,
+            next_session_number=max(count + 1, max_num + 1),
             warning_message=(
                 f"Notice: You have already marked attendance for this class {count} time(s) today. "
-                f"Proceeding will register this as Session #{count + 1}."
+                f"Proceeding will register this as Session #{max(count + 1, max_num + 1)}."
             )
         )
 
@@ -56,6 +57,7 @@ def create_and_process_session(
     allocation_id: str = Form(...),
     attendance_weight: int = Form(1),
     session_number_of_day: int = Form(1),
+    session_date: Optional[str] = Form(None),
     files: List[UploadFile] = File(...),
     db: Session = Depends(get_db)
 ):
@@ -105,10 +107,17 @@ def create_and_process_session(
         if embeddings:
             section_candidates[student.id] = embeddings
 
-    # 4. Create the AttendanceSession record
+    # 4. Create the AttendanceSession record (respect client local date if provided)
+    parsed_date = date.today()
+    if session_date:
+        try:
+            parsed_date = date.fromisoformat(session_date.strip())
+        except ValueError:
+            parsed_date = date.today()
+
     session = models.AttendanceSession(
         allocation_id=allocation_id,
-        session_date=date.today(),
+        session_date=parsed_date,
         marked_at=datetime.utcnow(),
         attendance_weight=attendance_weight,
         session_number_of_day=session_number_of_day,

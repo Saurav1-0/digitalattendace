@@ -276,11 +276,17 @@ export async function fetchSectionStudents(sectionId: string): Promise<StudentIn
   return res.json();
 }
 
-export async function checkSessionDuplicate(allocationId: string): Promise<SessionCheckResult> {
+export async function checkSessionDuplicate(
+  allocationId: string,
+  sessionDate?: string
+): Promise<SessionCheckResult> {
   const res = await fetch(`${API_BASE}/sessions/check`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ allocation_id: allocationId }),
+    body: JSON.stringify({
+      allocation_id: allocationId,
+      ...(sessionDate ? { session_date: sessionDate } : {}),
+    }),
   });
   if (!res.ok) throw new Error("Failed to check duplicate session");
   return res.json();
